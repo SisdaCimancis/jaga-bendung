@@ -78,15 +78,26 @@
         ['key' => 'SIAGA',   'name' => 'SIAGA',   'val' => $batasSiaga,   'cls' => 'bg-yellow-400 text-yellow-950'],
         ['key' => 'AWAS',    'name' => 'AWAS',    'val' => $batasAwas,    'cls' => 'bg-red-600 text-white'],
     ];
+
+    $chartPayload = [
+        'totalRows'  => (int) $totalRows,
+        'chartType'  => $chartType,
+        'labels'     => $labels,
+        'datasets'   => $datasets,
+        'pieLabels'  => $pieLabels,
+        'pieData'    => $pieData,
+    ];
 @endphp
 
-<div class="mx-auto max-w-7xl space-y-5">
+<div id="statistikPage"
+     data-chart-payload='{{ json_encode($chartPayload, JSON_HEX_APOS | JSON_HEX_QUOT) }}'
+     class="w-full max-w-none space-y-5">
 
     {{-- Header --}}
     <div class="st-in flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" style="animation-delay:.02s">
         <div>
             <a href="{{ route('superadmin.dashboard') }}"
-               class="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-sky-700">
+               class="group mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-sky-700">
                 <span class="transition group-hover:-translate-x-1">&larr;</span> Kembali ke Peta
             </a>
             <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ $bendungan->nama }}</h1>
@@ -246,14 +257,26 @@
 
 @push('scripts')
 <script>
-    document.getElementById('chipAll')?.addEventListener('click', () =>
-        document.querySelectorAll('.chip-input').forEach(c => c.checked = true));
-    document.getElementById('chipNone')?.addEventListener('click', () =>
-        document.querySelectorAll('.chip-input').forEach(c => c.checked = false));
+(function () {
+    const chipAll = document.getElementById('chipAll');
+    const chipNone = document.getElementById('chipNone');
+    if (chipAll) {
+        chipAll.addEventListener('click', function () {
+            document.querySelectorAll('.chip-input').forEach(function (c) { c.checked = true; });
+        });
+    }
+    if (chipNone) {
+        chipNone.addEventListener('click', function () {
+            document.querySelectorAll('.chip-input').forEach(function (c) { c.checked = false; });
+        });
+    }
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fmtNum = (v, dec = 0) => Number(v).toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
-    const fmtPoint = (v) => {
+    const fmtNum = function (v, dec) {
+        const d = typeof dec === 'number' ? dec : 0;
+        return Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    };
+    const fmtPoint = function (v) {
         if (v === null || v === undefined || isNaN(Number(v))) return '-';
         const n = Number(v);
         if (Number.isInteger(n)) return n.toLocaleString('id-ID');
@@ -265,24 +288,37 @@
         const dec = parseInt(el.dataset.dec || '0', 10);
         if (isNaN(target)) return;
         if (reduceMotion) { el.textContent = fmtNum(target, dec); return; }
-        const dur = 1100, t0 = performance.now();
-        (function tick(now) {
+        const dur = 1100;
+        const t0 = performance.now();
+        function tick(now) {
             const p = Math.min((now - t0) / dur, 1);
             const eased = 1 - Math.pow(1 - p, 4);
             el.textContent = fmtNum(target * eased, dec);
             if (p < 1) requestAnimationFrame(tick);
-        })(t0);
+        }
+        requestAnimationFrame(tick);
     }
-    document.querySelectorAll('[data-count]').forEach(countUp);
-</script>
 
-@if($totalRows > 0)
-<script>
-    const chartType   = @json($chartType);
-    const labels      = @json($labels);
-    const rawDatasets = @json($datasets);
-    const pieLabels   = @json($pieLabels);
-    const pieData     = @json($pieData);
+    document.querySelectorAll('[data-count]').forEach(countUp);
+
+    const rootEl = document.getElementById('statistikPage');
+    if (!rootEl || !rootEl.dataset.chartPayload) return;
+
+    let payload;
+    try {
+        payload = JSON.parse(rootEl.dataset.chartPayload);
+    } catch (err) {
+        return;
+    }
+
+    const totalRows = Number(payload.totalRows || 0);
+    if (totalRows <= 0) return;
+
+    const chartType   = payload.chartType || 'line';
+    const labels      = Array.isArray(payload.labels) ? payload.labels : [];
+    const rawDatasets = Array.isArray(payload.datasets) ? payload.datasets : [];
+    const pieLabels   = Array.isArray(payload.pieLabels) ? payload.pieLabels : [];
+    const pieData     = Array.isArray(payload.pieData) ? payload.pieData : [];
 
     const palette = [
         '#0284c7', '#059669', '#dc2626', '#ea580c', '#7c3aed',
@@ -290,47 +326,54 @@
     ];
 
     const cardsEl = document.getElementById('statCards');
-    rawDatasets.forEach((ds, idx) => {
-        let last = null, prev = null;
-        for (let k = ds.data.length - 1; k >= 0; k--) {
-            if (ds.data[k] === null) continue;
-            if (last === null) last = ds.data[k]; else { prev = ds.data[k]; break; }
-        }
-        const color = palette[idx % palette.length];
-        const dec = Math.abs(last ?? 0) < 1000 && String(last ?? '').includes('.') ? 2 : 0;
-        let delta = '';
-        if (last !== null && prev !== null && prev !== last) {
-            const up = last > prev;
-            delta = `<span class="ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${up ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">${up ? '&#9650;' : '&#9660;'} ${fmtNum(Math.abs(last - prev), dec)}</span>`;
-        }
-        const card = document.createElement('div');
-        card.className = 'st-card st-reveal rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm';
-        card.style.transitionDelay = (idx * 70) + 'ms';
-        card.style.borderTop = '3px solid ' + color;
-        card.innerHTML = `
-            <div class="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-500">${ds.label}</div>
-            <div class="mt-1.5 flex items-center">
-                <span class="text-xl font-extrabold tabular-nums text-slate-900" ${last !== null ? `data-count="${last}" data-dec="${dec}"` : ''}>${last === null ? '-' : '0'}</span>
-                ${delta}
-            </div>`;
-        cardsEl.appendChild(card);
-    });
+    if (cardsEl) {
+        rawDatasets.forEach(function (ds, idx) {
+            let last = null;
+            let prev = null;
+            for (let k = ds.data.length - 1; k >= 0; k--) {
+                if (ds.data[k] === null) continue;
+                if (last === null) last = ds.data[k];
+                else { prev = ds.data[k]; break; }
+            }
+            const color = palette[idx % palette.length];
+            const safeVal = last !== null && last !== undefined ? last : 0;
+            const dec = Math.abs(safeVal) < 1000 && String(safeVal).indexOf('.') !== -1 ? 2 : 0;
+            let delta = '';
+            if (last !== null && prev !== null && prev !== last) {
+                const up = last > prev;
+                delta = '<span class="ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-bold ' +
+                    (up ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600') + '">' +
+                    (up ? '&#9650;' : '&#9660;') + ' ' + fmtNum(Math.abs(last - prev), dec) + '</span>';
+            }
+            const card = document.createElement('div');
+            card.className = 'st-card st-reveal rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm';
+            card.style.transitionDelay = (idx * 70) + 'ms';
+            card.style.borderTop = '3px solid ' + color;
+            card.innerHTML =
+                '<div class="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-500">' + ds.label + '</div>' +
+                '<div class="mt-1.5 flex items-center">' +
+                '<span class="text-xl font-extrabold tabular-nums text-slate-900" ' +
+                (last !== null ? 'data-count="' + last + '" data-dec="' + dec + '"' : '') + '>' +
+                (last === null ? '-' : '0') + '</span>' + delta + '</div>';
+            cardsEl.appendChild(card);
+        });
+    }
 
-    const io = new IntersectionObserver((entries) => {
-        entries.forEach(e => {
+    const io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
             if (!e.isIntersecting) return;
             e.target.classList.add('st-visible');
             e.target.querySelectorAll('[data-count]').forEach(countUp);
             io.unobserve(e.target);
         });
     }, { threshold: 0.15 });
-    document.querySelectorAll('.st-reveal').forEach(el => io.observe(el));
+    document.querySelectorAll('.st-reveal').forEach(function (el) { io.observe(el); });
 
     function getDailyMinMax(dataArr, labelArr) {
         const byDay = {};
-        dataArr.forEach((val, idx) => {
+        dataArr.forEach(function (val, idx) {
             if (val === null || val === undefined || isNaN(Number(val))) return;
-            const rawLbl = String(labelArr[idx] ?? '');
+            const rawLbl = String(labelArr[idx] || '');
             const dayKey = rawLbl.split(' ').slice(0, 2).join(' ') || String(idx);
             const n = Number(val);
             if (!byDay[dayKey]) {
@@ -341,12 +384,12 @@
             }
         });
 
-        const days = Object.values(byDay);
+        const days = Object.keys(byDay).map(function (k) { return byDay[k]; });
         if (!days.length) return { min: undefined, max: undefined };
 
         let minVal = days[0].min;
         let maxVal = days[0].max;
-        days.forEach(d => {
+        days.forEach(function (d) {
             if (d.min < minVal) minVal = d.min;
             if (d.max > maxVal) maxVal = d.max;
         });
@@ -364,7 +407,10 @@
     }
 
     const wrap = document.getElementById('chartWrap');
-    const ctx  = document.getElementById('bendunganChart').getContext('2d');
+    const canvasEl = document.getElementById('bendunganChart');
+    if (!wrap || !canvasEl) return;
+
+    const ctx = canvasEl.getContext('2d');
     wrap.style.height = chartType === 'pie' ? '460px' : (rawDatasets.length * 175 + 90) + 'px';
 
     const animation = reduceMotion ? false : { duration: 1300, easing: 'easeOutQuart' };
@@ -374,23 +420,28 @@
         padding: 10,
         cornerRadius: 10,
         titleFont: { weight: 'bold' },
-        callbacks: { label: (c) => c.dataset.label + ': ' + fmtPoint(c.parsed.y ?? c.parsed) }
+        callbacks: {
+            label: function (c) {
+                const rawParsed = c.parsed && c.parsed.y !== undefined ? c.parsed.y : c.parsed;
+                return c.dataset.label + ': ' + fmtPoint(rawParsed);
+            }
+        }
     };
 
     const pointAndRightLabelPlugin = {
         id: 'pointAndRightLabel',
-        afterDatasetsDraw(chart) {
+        afterDatasetsDraw: function (chart) {
             const c = chart.ctx;
-            const { right } = chart.chartArea;
+            const right = chart.chartArea.right;
 
-            chart.data.datasets.forEach((ds, i) => {
+            chart.data.datasets.forEach(function (ds, i) {
                 const meta = chart.getDatasetMeta(i);
                 if (!meta || meta.hidden) return;
 
                 const color = ds.borderColor || '#0f172a';
                 let lastIdx = -1;
 
-                ds.data.forEach((val, k) => {
+                ds.data.forEach(function (val, k) {
                     if (val === null || val === undefined) return;
                     const pt = meta.data[k];
                     if (!pt || isNaN(pt.x) || isNaN(pt.y)) return;
@@ -435,7 +486,13 @@
     };
 
     function buildChart() {
-        document.getElementById('chartSkeleton')?.remove();
+        const skel = document.getElementById('chartSkeleton');
+        if (skel) skel.remove();
+
+        if (typeof Chart === 'undefined') {
+            setTimeout(buildChart, 100);
+            return;
+        }
 
         if (chartType === 'pie') {
             new Chart(ctx, {
@@ -445,23 +502,33 @@
                     datasets: [{
                         data: pieData,
                         backgroundColor: palette.slice(0, pieLabels.length),
-                        borderColor: '#ffffff', borderWidth: 3, hoverOffset: 10
+                        borderColor: '#ffffff',
+                        borderWidth: 3,
+                        hoverOffset: 10
                     }]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false, cutout: '55%',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '55%',
                     animation: reduceMotion ? false : { animateRotate: true, animateScale: true, duration: 1200 },
                     plugins: {
                         legend: { position: 'right', labels: { usePointStyle: true, padding: 14 } },
                         title: { display: true, text: 'Perbandingan Data Laporan Terakhir', color: '#0f172a', font: { size: 14, weight: 'bold' } },
-                        tooltip: { ...tooltip, callbacks: { label: (c) => c.label + ': ' + fmtPoint(c.parsed) } }
+                        tooltip: Object.assign({}, tooltip, {
+                            callbacks: {
+                                label: function (c) {
+                                    return c.label + ': ' + fmtPoint(c.parsed);
+                                }
+                            }
+                        })
                     }
                 }
             });
             return;
         }
 
-        const formatted = rawDatasets.map((ds, idx) => {
+        const formatted = rawDatasets.map(function (ds, idx) {
             const color = palette[idx % palette.length];
             return {
                 label: ds.label,
@@ -491,7 +558,7 @@
             }
         };
 
-        rawDatasets.forEach((ds, idx) => {
+        rawDatasets.forEach(function (ds, idx) {
             const color = palette[idx % palette.length];
             const mm = getDailyMinMax(ds.data, labels);
 
@@ -533,10 +600,13 @@
         });
     }
 
-    const chartIO = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting) { buildChart(); chartIO.disconnect(); }
+    const chartIO = new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) {
+            buildChart();
+            chartIO.disconnect();
+        }
     }, { threshold: 0.2 });
     chartIO.observe(wrap);
+})();
 </script>
-@endif
 @endpush
