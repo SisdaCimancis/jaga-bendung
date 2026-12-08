@@ -7,6 +7,7 @@ use App\Models\Bendungan;
 use App\Models\Monev;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class StatistikBendunganController extends Controller
 {
@@ -29,6 +30,30 @@ class StatistikBendunganController extends Controller
         'curah_hujan'             => 'Curah Hujan (mm)',
     ];
 
+    public static function resolveThresholds(Bendungan $bendungan): array
+    {
+        $config = config('bendungan_status', []);
+        $default = $config['default'] ?? [
+            'normal_label' => 'NORMAL',
+            'normal'       => 712.500,
+            'waspada'      => 712.650,
+            'siaga'        => 712.800,
+            'awas'         => 713.570,
+        ];
+
+        $namaLower = Str::lower((string) $bendungan->nama);
+
+        foreach (($config['profiles'] ?? []) as $profile) {
+            foreach (($profile['match'] ?? []) as $keyword) {
+                if ($keyword !== '' && Str::contains($namaLower, Str::lower($keyword))) {
+                    return array_merge($default, $profile);
+                }
+            }
+        }
+
+        return $default;
+    }
+
     public function show(Request $request, Bendungan $bendungan)
     {
         $chartType = $request->input('chart_type', 'line');
@@ -49,7 +74,6 @@ class StatistikBendunganController extends Controller
         $startDate = $request->input('start_date', now()->startOfMonth()->toDateString());
         $endDate   = $request->input('end_date', now()->toDateString());
 
-        // whereDate: hanya membandingkan bagian tanggal, sehingga laporan di tanggal akhir ikut masuk
         $rows = Monev::where('bendungan_id', $bendungan->id)
             ->whereDate('tanggal_laporan', '>=', $startDate)
             ->whereDate('tanggal_laporan', '<=', $endDate)
@@ -65,14 +89,20 @@ class StatistikBendunganController extends Controller
         $datasets = collect($selectedFields)->map(function ($field) use ($rows) {
             return [
                 'label' => self::AVAILABLE_FIELDS[$field],
-                // null dipertahankan agar data kosong tidak digambar sebagai 0
                 'data'  => $rows->pluck($field)
                     ->map(fn ($v) => $v === null ? null : (float) $v)
                     ->values(),
             ];
         })->values();
 
-        $latest    = $rows->last();
+        $latestOverall = Monev::where('bendungan_id', $bendungan->id)
+            ->orderByDesc('tanggal_laporan')
+            ->orderByDesc('jam_laporan')
+            ->first();
+
+        $latest    = $rows->last() ?? $latestOverall;
+        $thresholds = self::resolveThresholds($bendungan);
+
         $pieLabels = collect($selectedFields)->map(fn ($f) => self::AVAILABLE_FIELDS[$f])->values();
         $pieData   = collect($selectedFields)->map(fn ($f) => (float) ($latest?->{$f} ?? 0))->values();
         $totalRows = $rows->count();
@@ -91,7 +121,8 @@ class StatistikBendunganController extends Controller
             'pieLabels',
             'pieData',
             'latest',
-            'totalRows'
+            'totalRows',
+            'thresholds'
         ));
     }
 }

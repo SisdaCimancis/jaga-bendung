@@ -3,150 +3,211 @@
 @section('title', 'Master User - BDN')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0">Master User</h4>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambahUser">+ Tambah User</button>
-</div>
+@php
+    $inputCls = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder-slate-400 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200';
+    $labelCls = 'mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500';
+@endphp
 
-<div class="card border-0 shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>#</th>
-                    <th>Nama</th>
-                    <th>Username</th>
-                    <th>Role</th>
-                    <th>Unit Bendungan (unit_b)</th>
-                    <th width="160">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($users as $user)
+<div class="mx-auto max-w-7xl space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-800">Master User</h1>
+            <p class="text-xs text-slate-500">Kelola akun admin bendungan dan superadmin</p>
+        </div>
+        <button type="button" data-open="modalTambahUser"
+                class="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700">
+            + Tambah User
+        </button>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <td>{{ $loop->iteration }}</td>
-                        <td>{{ $user->name }}</td>
-                        <td><code>{{ $user->username }}</code></td>
-                        <td><span class="badge {{ $user->role === 'superadmin' ? 'bg-dark' : 'bg-primary' }}">{{ $user->role }}</span></td>
-                        <td>{{ $user->bendungan?->nama ?? '-' }}</td>
-                        <td>
-                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#modalEditUser{{ $user->id }}">Edit</button>
-                            <form action="{{ route('superadmin.users.destroy', $user->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus user ini?')">
-                                @csrf
-                                @method('DELETE')
-                                <button class="btn btn-sm btn-danger">Hapus</button>
-                            </form>
-                        </td>
+                        <th class="px-5 py-3">#</th>
+                        <th class="px-5 py-3">Nama</th>
+                        <th class="px-5 py-3">Username</th>
+                        <th class="px-5 py-3">Role</th>
+                        <th class="px-5 py-3">Unit Bendungan</th>
+                        <th class="px-5 py-3 text-center">Aksi</th>
                     </tr>
-
-                    <!-- Modal Edit User -->
-                    <div class="modal fade" id="modalEditUser{{ $user->id }}" tabindex="-1">
-                        <div class="modal-dialog">
-                            <form method="POST" action="{{ route('superadmin.users.update', $user->id) }}" class="modal-content">
-                                @csrf
-                                @method('PUT')
-                                <div class="modal-header">
-                                    <h5 class="modal-title">Edit User</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                </div>
-                                <div class="modal-body">
-                                    <div class="mb-3">
-                                        <label class="form-label">Nama Lengkap</label>
-                                        <input type="text" name="name" value="{{ $user->name }}" class="form-control" required>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Username</label>
-                                        <input type="text" name="username" value="{{ $user->username }}" class="form-control" required>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Password <small class="text-muted">(kosongkan jika tidak diubah)</small></label>
-                                        <input type="password" name="password" class="form-control">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Role</label>
-                                        <select name="role" class="form-select role-selector" data-target="#editUnitWrapper{{ $user->id }}" required>
-                                            <option value="admin" {{ $user->role === 'admin' ? 'selected' : '' }}>admin</option>
-                                            <option value="superadmin" {{ $user->role === 'superadmin' ? 'selected' : '' }}>superadmin</option>
-                                        </select>
-                                    </div>
-                                    <div class="mb-3" id="editUnitWrapper{{ $user->id }}" style="{{ $user->role === 'superadmin' ? 'display:none;' : '' }}">
-                                        <label class="form-label">Unit Bendungan</label>
-                                        <select name="unit_b" class="form-select">
-                                            <option value="">-- Pilih Bendungan --</option>
-                                            @foreach($bendungans as $b)
-                                                <option value="{{ $b->id }}" {{ $user->unit_b == $b->id ? 'selected' : '' }}>{{ $b->nama }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="modal-footer">
-                                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                @empty
-                    <tr><td colspan="6" class="text-center text-muted py-3">Belum ada data user.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($users as $user)
+                        <tr class="transition hover:bg-slate-50/70">
+                            <td class="px-5 py-3 text-slate-500">{{ $loop->iteration }}</td>
+                            <td class="px-5 py-3 font-semibold text-slate-800">{{ $user->name }}</td>
+                            <td class="px-5 py-3">
+                                <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">{{ $user->username }}</code>
+                            </td>
+                            <td class="px-5 py-3">
+                                <span class="inline-block rounded px-2 py-0.5 text-[11px] font-bold {{ $user->role === 'superadmin' ? 'bg-slate-800 text-white' : 'bg-sky-100 text-sky-700' }}">
+                                    {{ $user->role }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-3 text-slate-600">{{ $user->bendungan?->nama ?? '-' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 text-center">
+                                <button type="button" data-open="modalEditUser{{ $user->id }}"
+                                        class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                                    Edit
+                                </button>
+                                <button type="button" data-open="modalHapusUser{{ $user->id }}"
+                                        class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100">
+                                    Hapus
+                                </button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-5 py-8 text-center text-slate-500">Belum ada data user.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
-<!-- Modal Tambah User -->
-<div class="modal fade" id="modalTambahUser" tabindex="-1">
-    <div class="modal-dialog">
-        <form method="POST" action="{{ route('superadmin.users.store') }}" class="modal-content">
-            @csrf
-            <div class="modal-header">
-                <h5 class="modal-title">Tambah User Baru</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+{{-- Modal Tambah User --}}
+<dialog id="modalTambahUser" class="m-auto w-full max-w-lg rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/50">
+    <form method="POST" action="{{ route('superadmin.users.store') }}">
+        @csrf
+        <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <h2 class="text-base font-bold text-slate-800">Tambah User Baru</h2>
+            <button type="button" data-close class="text-2xl leading-none text-slate-400 hover:text-slate-600">&times;</button>
+        </div>
+        <div class="space-y-4 px-5 py-4">
+            <div>
+                <label class="{{ $labelCls }}">Nama Lengkap</label>
+                <input type="text" name="name" class="{{ $inputCls }}" required>
             </div>
-            <div class="modal-body">
-                <div class="mb-3">
-                    <label class="form-label">Nama Lengkap</label>
-                    <input type="text" name="name" class="form-control" required>
+            <div>
+                <label class="{{ $labelCls }}">Username</label>
+                <input type="text" name="username" class="{{ $inputCls }}" required>
+            </div>
+            <div>
+                <label class="{{ $labelCls }}">Password</label>
+                <input type="password" name="password" class="{{ $inputCls }}" required>
+            </div>
+            <div>
+                <label class="{{ $labelCls }}">Role</label>
+                <select name="role" class="{{ $inputCls }} role-selector" data-target="tambahUnitWrapper" required>
+                    <option value="admin">admin</option>
+                    <option value="superadmin">superadmin</option>
+                </select>
+            </div>
+            <div id="tambahUnitWrapper">
+                <label class="{{ $labelCls }}">Unit Bendungan</label>
+                <select name="unit_b" class="{{ $inputCls }}">
+                    <option value="">-- Pilih Bendungan --</option>
+                    @foreach($bendungans as $b)
+                        <option value="{{ $b->id }}">{{ $b->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div class="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+            <button type="button" data-close class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Batal</button>
+            <button type="submit" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">Simpan</button>
+        </div>
+    </form>
+</dialog>
+
+@foreach($users as $user)
+    {{-- Modal Edit User --}}
+    <dialog id="modalEditUser{{ $user->id }}" class="m-auto w-full max-w-lg rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <form method="POST" action="{{ route('superadmin.users.update', $user->id) }}">
+            @csrf
+            @method('PUT')
+            <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <h2 class="text-base font-bold text-slate-800">Edit User</h2>
+                <button type="button" data-close class="text-2xl leading-none text-slate-400 hover:text-slate-600">&times;</button>
+            </div>
+            <div class="space-y-4 px-5 py-4">
+                <div>
+                    <label class="{{ $labelCls }}">Nama Lengkap</label>
+                    <input type="text" name="name" value="{{ $user->name }}" class="{{ $inputCls }}" required>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Username</label>
-                    <input type="text" name="username" class="form-control" required>
+                <div>
+                    <label class="{{ $labelCls }}">Username</label>
+                    <input type="text" name="username" value="{{ $user->username }}" class="{{ $inputCls }}" required>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Password</label>
-                    <input type="password" name="password" class="form-control" required>
+                <div>
+                    <label class="{{ $labelCls }}">
+                        Password <span class="font-normal normal-case tracking-normal text-slate-400">(kosongkan jika tidak diubah)</span>
+                    </label>
+                    <input type="password" name="password" class="{{ $inputCls }}">
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Role</label>
-                    <select name="role" class="form-select role-selector" data-target="#tambahUnitWrapper" required>
-                        <option value="admin">admin</option>
-                        <option value="superadmin">superadmin</option>
+                <div>
+                    <label class="{{ $labelCls }}">Role</label>
+                    <select name="role" class="{{ $inputCls }} role-selector" data-target="editUnitWrapper{{ $user->id }}" required>
+                        <option value="admin" {{ $user->role === 'admin' ? 'selected' : '' }}>admin</option>
+                        <option value="superadmin" {{ $user->role === 'superadmin' ? 'selected' : '' }}>superadmin</option>
                     </select>
                 </div>
-                <div class="mb-3" id="tambahUnitWrapper">
-                    <label class="form-label">Unit Bendungan</label>
-                    <select name="unit_b" class="form-select">
+                <div id="editUnitWrapper{{ $user->id }}" class="{{ $user->role === 'superadmin' ? 'hidden' : '' }}">
+                    <label class="{{ $labelCls }}">Unit Bendungan</label>
+                    <select name="unit_b" class="{{ $inputCls }}">
                         <option value="">-- Pilih Bendungan --</option>
                         @foreach($bendungans as $b)
-                            <option value="{{ $b->id }}">{{ $b->nama }}</option>
+                            <option value="{{ $b->id }}" {{ $user->unit_b == $b->id ? 'selected' : '' }}>{{ $b->nama }}</option>
                         @endforeach
                     </select>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary">Simpan</button>
+            <div class="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                <button type="button" data-close class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Batal</button>
+                <button type="submit" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">Simpan Perubahan</button>
             </div>
         </form>
-    </div>
-</div>
+    </dialog>
+
+    {{-- Modal Hapus User --}}
+    <dialog id="modalHapusUser{{ $user->id }}" class="m-auto w-full max-w-md rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <form method="POST" action="{{ route('superadmin.users.destroy', $user->id) }}">
+            @csrf
+            @method('DELETE')
+            <div class="px-5 py-5">
+                <h2 class="text-base font-bold text-slate-800">Hapus User</h2>
+                <p class="mt-2 text-sm text-slate-600">
+                    Yakin ingin menghapus user <strong>{{ $user->name }}</strong> ({{ $user->username }})?
+                    Data yang dihapus tidak bisa dikembalikan.
+                </p>
+            </div>
+            <div class="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                <button type="button" data-close class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Batal</button>
+                <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Ya, Hapus</button>
+            </div>
+        </form>
+    </dialog>
+@endforeach
 @endsection
 
 @push('scripts')
 <script>
+    // Buka / tutup dialog
+    document.addEventListener('click', function (e) {
+        const opener = e.target.closest('[data-open]');
+        if (opener) {
+            document.getElementById(opener.dataset.open)?.showModal();
+            return;
+        }
+        const closer = e.target.closest('[data-close]');
+        if (closer) {
+            closer.closest('dialog')?.close();
+            return;
+        }
+        // Klik area gelap di luar kotak dialog = tutup
+        if (e.target.tagName === 'DIALOG') e.target.close();
+    });
+
+    // Sembunyikan Unit Bendungan jika role = superadmin
     document.querySelectorAll('.role-selector').forEach(select => {
         select.addEventListener('change', function () {
-            const target = document.querySelector(this.dataset.target);
+            const target = document.getElementById(this.dataset.target);
             if (!target) return;
-            target.style.display = this.value === 'superadmin' ? 'none' : 'block';
+            target.classList.toggle('hidden', this.value === 'superadmin');
         });
     });
 </script>

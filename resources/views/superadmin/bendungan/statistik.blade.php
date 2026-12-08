@@ -2,66 +2,241 @@
 
 @section('title', 'Statistik ' . $bendungan->nama)
 
-@section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h4 class="fw-bold mb-0">Statistik Data: {{ $bendungan->nama }}</h4>
-        <small class="text-muted">{{ $bendungan->alamat }}</small>
-    </div>
-    <a href="{{ route('superadmin.dashboard') }}" class="btn btn-outline-secondary btn-sm">Kembali ke Peta</a>
-</div>
+@push('styles')
+<style>
+    @keyframes stFadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes stRing   { from { transform: scale(1); opacity: .6; } to { transform: scale(2.6); opacity: 0; } }
+    @keyframes stShimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ route('superadmin.bendungan.statistik', $bendungan->id) }}" class="row g-3">
-            <div class="col-md-2">
-                <label class="form-label fw-semibold">Jenis Grafik</label>
-                <select name="chart_type" class="form-select">
-                    <option value="line" {{ $chartType === 'line' ? 'selected' : '' }}>Line Curve</option>
-                    <option value="bar" {{ $chartType === 'bar' ? 'selected' : '' }}>Grafik Batang (Bar)</option>
-                    <option value="pie" {{ $chartType === 'pie' ? 'selected' : '' }}>Pie Chart</option>
-                </select>
+    .st-in      { opacity: 0; animation: stFadeUp .6s cubic-bezier(.2,.7,.2,1) forwards; }
+    .st-reveal  { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+    .st-reveal.st-visible { opacity: 1; transform: none; }
+
+    .st-ring::after {
+        content: ''; position: absolute; inset: 0; border-radius: 9999px;
+        background: currentColor; animation: stRing 1.8s ease-out infinite;
+    }
+    .st-seg { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease, opacity .35s ease; }
+    .st-seg.st-active { transform: translateY(-4px) scale(1.03); box-shadow: 0 10px 24px -8px rgba(15,23,42,.45); }
+    .st-seg.st-dim { opacity: .55; }
+    .st-card { transition: transform .25s ease, box-shadow .25s ease; }
+    .st-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -12px rgba(15,23,42,.25); }
+    .st-skeleton {
+        background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 37%, #f1f5f9 63%);
+        background-size: 200% 100%; animation: stShimmer 1.4s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .st-in, .st-reveal, .st-seg, .st-card { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+        .st-ring::after { display: none; }
+    }
+</style>
+@endpush
+
+@section('content')
+@php
+    $latestRow = $latest ?? null;
+    $hasData   = !is_null($latestRow);
+    $th        = $thresholds ?? [];
+
+    $labelNormal  = strtoupper((string) ($th['normal_label'] ?? 'NORMAL'));
+    $batasNormal  = $latestRow?->batas_normal  ?? ($hasData ? ($th['normal']  ?? null) : null);
+    $batasWaspada = $latestRow?->batas_waspada ?? ($hasData ? ($th['waspada'] ?? null) : null);
+    $batasSiaga   = $latestRow?->batas_siaga   ?? ($hasData ? ($th['siaga']   ?? null) : null);
+    $batasAwas    = $latestRow?->batas_awas    ?? ($hasData ? ($th['awas']    ?? null) : null);
+    $maTerkini    = $latestRow?->elevasi_ma_terkini;
+
+    if (!$hasData) {
+        $statusKey = 'NONE';
+    } elseif (!is_null($maTerkini) && !is_null($batasAwas) && (float) $maTerkini >= (float) $batasAwas) {
+        $statusKey = 'AWAS';
+    } elseif (!is_null($maTerkini) && !is_null($batasSiaga) && (float) $maTerkini >= (float) $batasSiaga) {
+        $statusKey = 'SIAGA';
+    } elseif (!is_null($maTerkini) && !is_null($batasWaspada) && (float) $maTerkini >= (float) $batasWaspada) {
+        $statusKey = 'WASPADA';
+    } else {
+        $raw = strtoupper((string) ($latestRow?->status_keamanan ?? ''));
+        $statusKey = in_array($raw, ['AWAS', 'SIAGA', 'WASPADA'], true) ? $raw : 'NORMAL';
+    }
+
+    $statusLabel = match ($statusKey) {
+        'NORMAL' => $labelNormal === 'NORMAL' ? 'AMAN' : $labelNormal,
+        'NONE'   => 'BELUM ADA DATA',
+        default  => $statusKey,
+    };
+
+    $hero = match ($statusKey) {
+        'AWAS'    => ['bg' => 'from-red-600 to-red-700',       'text' => 'text-white',      'sub' => 'text-red-100',    'dot' => 'bg-white text-white'],
+        'SIAGA'   => ['bg' => 'from-yellow-300 to-yellow-400', 'text' => 'text-yellow-950', 'sub' => 'text-yellow-900/70', 'dot' => 'bg-yellow-900 text-yellow-900'],
+        'WASPADA' => ['bg' => 'from-green-500 to-green-600',   'text' => 'text-white',      'sub' => 'text-green-100',  'dot' => 'bg-white text-white'],
+        'NORMAL'  => ['bg' => 'from-slate-50 to-slate-100',    'text' => 'text-slate-800',  'sub' => 'text-slate-500',  'dot' => 'bg-slate-500 text-slate-500'],
+        default   => ['bg' => 'from-slate-200 to-slate-300',   'text' => 'text-slate-700',  'sub' => 'text-slate-500',  'dot' => 'bg-slate-500 text-slate-500'],
+    };
+
+    $segments = [
+        ['key' => 'NORMAL',  'name' => $labelNormal === 'NORMAL' ? 'AMAN' : $labelNormal, 'val' => $batasNormal,  'cls' => 'bg-white text-slate-800 ring-1 ring-slate-300'],
+        ['key' => 'WASPADA', 'name' => 'WASPADA', 'val' => $batasWaspada, 'cls' => 'bg-green-500 text-white'],
+        ['key' => 'SIAGA',   'name' => 'SIAGA',   'val' => $batasSiaga,   'cls' => 'bg-yellow-400 text-yellow-950'],
+        ['key' => 'AWAS',    'name' => 'AWAS',    'val' => $batasAwas,    'cls' => 'bg-red-600 text-white'],
+    ];
+@endphp
+
+<div class="mx-auto max-w-7xl space-y-5">
+
+    {{-- Header --}}
+    <div class="st-in flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" style="animation-delay:.02s">
+        <div>
+            <a href="{{ route('superadmin.dashboard') }}"
+               class="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-sky-700">
+                <span class="transition group-hover:-translate-x-1">&larr;</span> Kembali ke Peta
+            </a>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ $bendungan->nama }}</h1>
+            <p class="text-sm text-slate-500">{{ $bendungan->alamat }}</p>
+        </div>
+        <span class="inline-flex w-fit items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
+            <span class="h-1.5 w-1.5 rounded-full bg-sky-500"></span> Monitoring Hidrologi &amp; Waduk
+        </span>
+    </div>
+
+    {{-- Status hero + tangga ambang --}}
+    <div class="grid gap-4 lg:grid-cols-5">
+        <div class="st-in relative overflow-hidden rounded-3xl bg-gradient-to-br {{ $hero['bg'] }} p-6 shadow-sm ring-1 ring-slate-200/70 lg:col-span-2" style="animation-delay:.08s">
+            <div class="flex items-center gap-2.5 {{ $hero['sub'] }}">
+                <span class="relative flex h-3 w-3 items-center justify-center rounded-full {{ $hero['dot'] }} {{ in_array($statusKey, ['AWAS','SIAGA']) ? 'st-ring' : '' }}">
+                    <span class="relative h-3 w-3 rounded-full bg-current"></span>
+                </span>
+                <span class="text-[11px] font-bold uppercase tracking-widest">Status Elevasi Muka Air</span>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-semibold">Dari Tanggal</label>
-                <input type="date" name="start_date" value="{{ $startDate }}" class="form-control">
+            <div class="mt-3 text-4xl font-black tracking-tight {{ $hero['text'] }}">{{ $statusLabel }}</div>
+
+            <div class="mt-5 {{ $hero['text'] }}">
+                <div class="text-[11px] font-semibold uppercase tracking-wider {{ $hero['sub'] }}">MA Terkini</div>
+                <div class="flex items-baseline gap-1.5">
+                    @if(!is_null($maTerkini))
+                        <span class="text-3xl font-extrabold tabular-nums" data-count="{{ (float) $maTerkini }}" data-dec="2">0</span>
+                        <span class="text-sm font-semibold {{ $hero['sub'] }}">mdpl</span>
+                    @else
+                        <span class="text-3xl font-extrabold">-</span>
+                    @endif
+                </div>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-semibold">Sampai Tanggal</label>
-                <input type="date" name="end_date" value="{{ $endDate }}" class="form-control">
+
+            <p class="mt-4 text-xs {{ $hero['sub'] }}">
+                @if($hasData)
+                    Acuan laporan {{ \Carbon\Carbon::parse($latestRow->tanggal_laporan)->format('d M Y') }}
+                    pukul {{ substr((string) $latestRow->jam_laporan, 0, 5) }} WIB
+                @else
+                    Belum ada laporan tersimpan untuk bendungan ini
+                @endif
+            </p>
+        </div>
+
+        <div class="st-in rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-3" style="animation-delay:.14s">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-800">Batas Elevasi Muka Air Waduk</h2>
+                <span class="text-[11px] text-slate-400">dalam mdpl</span>
             </div>
-            <div class="col-md-6">
-                <label class="form-label fw-semibold">Pilih Parameter Data (Bisa lebih dari 1)</label>
-                <div class="border rounded p-2 bg-white" style="max-height: 115px; overflow-y: auto;">
-                    <div class="row g-1">
-                        @foreach($availableFields as $key => $label)
-                            <div class="col-md-6">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="fields[]" value="{{ $key }}" id="field_{{ $key }}"
-                                        {{ in_array($key, $selectedFields) ? 'checked' : '' }}>
-                                    <label class="form-check-label small" for="field_{{ $key }}">{{ $label }}</label>
-                                </div>
-                            </div>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                @foreach($segments as $seg)
+                    <div class="st-seg rounded-2xl px-4 py-5 {{ $seg['cls'] }} {{ $statusKey === $seg['key'] ? 'st-active' : ($statusKey !== 'NONE' ? 'st-dim' : '') }}">
+                        <div class="text-[11px] font-extrabold uppercase tracking-widest opacity-90">{{ $seg['name'] }}</div>
+                        <div class="mt-2 font-mono text-lg font-bold tabular-nums">
+                            {{ !is_null($seg['val']) ? number_format((float) $seg['val'], 2, ',', '.') : '-' }}
+                        </div>
+                        @if($statusKey === $seg['key'])
+                            <div class="mt-2 text-[10px] font-bold uppercase tracking-wider opacity-80">&bull; Kondisi saat ini</div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+            <p class="mt-4 text-[11px] text-slate-400">Status ditentukan dari elevasi MA terkini dibanding batas di atas.</p>
+        </div>
+    </div>
+
+    {{-- Filter --}}
+    <div class="st-in rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6" style="animation-delay:.2s">
+        <form method="GET" action="{{ route('superadmin.bendungan.statistik', $bendungan->id) }}" class="space-y-5">
+            <div class="grid gap-4 md:grid-cols-3">
+                <div>
+                    <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Jenis Grafik</label>
+                    <div class="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+                        @foreach(['line' => 'Line', 'bar' => 'Batang', 'pie' => 'Pie'] as $val => $lbl)
+                            <label class="cursor-pointer">
+                                <input type="radio" name="chart_type" value="{{ $val }}" class="peer sr-only" {{ $chartType === $val ? 'checked' : '' }}>
+                                <span class="block rounded-lg px-2 py-2 text-center text-xs font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-sky-700 peer-checked:shadow-sm hover:text-slate-700">{{ $lbl }}</span>
+                            </label>
                         @endforeach
                     </div>
                 </div>
+                <div>
+                    <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Dari Tanggal</label>
+                    <input type="date" name="start_date" value="{{ $startDate }}"
+                           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Sampai Tanggal</label>
+                    <input type="date" name="end_date" value="{{ $endDate }}"
+                           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-100">
+                </div>
             </div>
-            <div class="col-12 d-flex justify-content-end">
-                <button type="submit" class="btn btn-primary">Terapkan Filter Grafik</button>
+
+            <div>
+                <div class="mb-2 flex items-center justify-between">
+                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Parameter Data</label>
+                    <div class="flex gap-3 text-[11px] font-semibold">
+                        <button type="button" id="chipAll" class="text-sky-600 hover:underline">Pilih semua</button>
+                        <button type="button" id="chipNone" class="text-slate-400 hover:underline">Hapus</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($availableFields as $key => $label)
+                        <label class="cursor-pointer select-none">
+                            <input type="checkbox" name="fields[]" value="{{ $key }}" class="peer sr-only chip-input"
+                                   {{ in_array($key, $selectedFields) ? 'checked' : '' }}>
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition
+                                         hover:border-sky-300 hover:text-sky-700
+                                         peer-checked:border-sky-600 peer-checked:bg-sky-600 peer-checked:text-white peer-checked:shadow-sm">
+                                {{ $label }}
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-sky-700 hover:shadow-md active:translate-y-0">
+                    Terapkan Filter
+                </button>
             </div>
         </form>
     </div>
-</div>
 
-<div class="card border-0 shadow-sm">
-    <div class="card-body">
+    {{-- Nilai terkini per parameter (diisi lewat JS) --}}
+    @if($totalRows > 0)
+        <div id="statCards" class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"></div>
+    @endif
+
+    {{-- Grafik --}}
+    <div class="st-in rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6" style="animation-delay:.28s">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="text-sm font-bold text-slate-800">Grafik Data Laporan</h2>
+                <p class="text-[11px] text-slate-500">
+                    {{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }} &ndash; {{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}
+                    @if($totalRows > 0) &bull; {{ $totalRows }} laporan @endif
+                </p>
+            </div>
+        </div>
+
         @if($totalRows === 0)
-            <div class="alert alert-warning mb-0">
-                Belum ada laporan untuk {{ $bendungan->nama }} pada rentang
-                {{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }} s/d {{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}.
+            <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-12 text-center">
+                <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-200 text-xl text-slate-500">&#128202;</div>
+                <p class="text-sm font-semibold text-slate-700">Belum ada laporan pada rentang ini</p>
+                <p class="mt-1 text-xs text-slate-500">Ubah rentang tanggal atau tunggu admin bendungan menginput laporan.</p>
             </div>
         @else
-            <div id="chartWrap" style="position: relative;">
+            <div id="chartWrap" class="relative w-full">
+                <div id="chartSkeleton" class="st-skeleton absolute inset-0 rounded-2xl"></div>
                 <canvas id="bendunganChart"></canvas>
             </div>
         @endif
@@ -70,6 +245,37 @@
 @endsection
 
 @push('scripts')
+<script>
+    document.getElementById('chipAll')?.addEventListener('click', () =>
+        document.querySelectorAll('.chip-input').forEach(c => c.checked = true));
+    document.getElementById('chipNone')?.addEventListener('click', () =>
+        document.querySelectorAll('.chip-input').forEach(c => c.checked = false));
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fmtNum = (v, dec = 0) => Number(v).toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const fmtPoint = (v) => {
+        if (v === null || v === undefined || isNaN(Number(v))) return '-';
+        const n = Number(v);
+        if (Number.isInteger(n)) return n.toLocaleString('id-ID');
+        return n.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+    };
+
+    function countUp(el) {
+        const target = parseFloat(el.dataset.count);
+        const dec = parseInt(el.dataset.dec || '0', 10);
+        if (isNaN(target)) return;
+        if (reduceMotion) { el.textContent = fmtNum(target, dec); return; }
+        const dur = 1100, t0 = performance.now();
+        (function tick(now) {
+            const p = Math.min((now - t0) / dur, 1);
+            const eased = 1 - Math.pow(1 - p, 4);
+            el.textContent = fmtNum(target * eased, dec);
+            if (p < 1) requestAnimationFrame(tick);
+        })(t0);
+    }
+    document.querySelectorAll('[data-count]').forEach(countUp);
+</script>
+
 @if($totalRows > 0)
 <script>
     const chartType   = @json($chartType);
@@ -79,62 +285,183 @@
     const pieData     = @json($pieData);
 
     const palette = [
-        '#0d6efd', '#198754', '#dc3545', '#fd7e14', '#6f42c1',
-        '#20c997', '#0dcaf0', '#ffc107', '#6610f2', '#d63384'
+        '#0284c7', '#059669', '#dc2626', '#ea580c', '#7c3aed',
+        '#0d9488', '#2563eb', '#d97706', '#4f46e5', '#db2777'
     ];
 
-    const fmt  = (v) => Number(v).toLocaleString('id-ID');
-    const wrap = document.getElementById('chartWrap');
-    const ctx  = document.getElementById('bendunganChart').getContext('2d');
+    const cardsEl = document.getElementById('statCards');
+    rawDatasets.forEach((ds, idx) => {
+        let last = null, prev = null;
+        for (let k = ds.data.length - 1; k >= 0; k--) {
+            if (ds.data[k] === null) continue;
+            if (last === null) last = ds.data[k]; else { prev = ds.data[k]; break; }
+        }
+        const color = palette[idx % palette.length];
+        const dec = Math.abs(last ?? 0) < 1000 && String(last ?? '').includes('.') ? 2 : 0;
+        let delta = '';
+        if (last !== null && prev !== null && prev !== last) {
+            const up = last > prev;
+            delta = `<span class="ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${up ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">${up ? '&#9650;' : '&#9660;'} ${fmtNum(Math.abs(last - prev), dec)}</span>`;
+        }
+        const card = document.createElement('div');
+        card.className = 'st-card st-reveal rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm';
+        card.style.transitionDelay = (idx * 70) + 'ms';
+        card.style.borderTop = '3px solid ' + color;
+        card.innerHTML = `
+            <div class="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-500">${ds.label}</div>
+            <div class="mt-1.5 flex items-center">
+                <span class="text-xl font-extrabold tabular-nums text-slate-900" ${last !== null ? `data-count="${last}" data-dec="${dec}"` : ''}>${last === null ? '-' : '0'}</span>
+                ${delta}
+            </div>`;
+        cardsEl.appendChild(card);
+    });
 
-    if (chartType === 'pie') {
-        wrap.style.height = '460px';
-        new Chart(ctx, {
-            type: 'pie',
-            data: {
-                labels: pieLabels,
-                datasets: [{
-                    data: pieData,
-                    backgroundColor: palette.slice(0, pieLabels.length),
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    title: { display: true, text: 'Perbandingan Data Laporan Terakhir' }
-                }
+    const io = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+            if (!e.isIntersecting) return;
+            e.target.classList.add('st-visible');
+            e.target.querySelectorAll('[data-count]').forEach(countUp);
+            io.unobserve(e.target);
+        });
+    }, { threshold: 0.15 });
+    document.querySelectorAll('.st-reveal').forEach(el => io.observe(el));
+
+    function getDailyMinMax(dataArr, labelArr) {
+        const byDay = {};
+        dataArr.forEach((val, idx) => {
+            if (val === null || val === undefined || isNaN(Number(val))) return;
+            const rawLbl = String(labelArr[idx] ?? '');
+            const dayKey = rawLbl.split(' ').slice(0, 2).join(' ') || String(idx);
+            const n = Number(val);
+            if (!byDay[dayKey]) {
+                byDay[dayKey] = { min: n, max: n };
+            } else {
+                if (n < byDay[dayKey].min) byDay[dayKey].min = n;
+                if (n > byDay[dayKey].max) byDay[dayKey].max = n;
             }
         });
-    } else {
-        // Tinggi mengikuti jumlah parameter: tiap panel ~170px + ruang sumbu tanggal
-        wrap.style.height = (rawDatasets.length * 170 + 90) + 'px';
 
-        // Menulis nilai terkini (titik data terakhir) di dekat titik, warna sesuai garis
-        const lastValuePlugin = {
-            id: 'lastValue',
-            afterDatasetsDraw(chart) {
-                const c = chart.ctx;
-                chart.data.datasets.forEach((ds, i) => {
-                    const meta = chart.getDatasetMeta(i);
-                    for (let k = ds.data.length - 1; k >= 0; k--) {
-                        if (ds.data[k] === null || ds.data[k] === undefined) continue;
-                        const pt = meta.data[k];
-                        const alignRight = pt.x > chart.width / 2;
-                        c.save();
-                        c.fillStyle = ds.borderColor;
-                        c.font = 'bold 13px sans-serif';
-                        c.textAlign = alignRight ? 'right' : 'left';
-                        c.textBaseline = 'bottom';
-                        c.fillText(fmt(ds.data[k]), pt.x + (alignRight ? -10 : 10), pt.y - 10);
-                        c.restore();
-                        break;
-                    }
-                });
-            }
+        const days = Object.values(byDay);
+        if (!days.length) return { min: undefined, max: undefined };
+
+        let minVal = days[0].min;
+        let maxVal = days[0].max;
+        days.forEach(d => {
+            if (d.min < minVal) minVal = d.min;
+            if (d.max > maxVal) maxVal = d.max;
+        });
+
+        if (minVal === maxVal) {
+            const pad = Math.abs(minVal) > 0 ? Math.abs(minVal) * 0.08 : 1;
+            return { min: minVal - pad, max: maxVal + pad };
+        }
+
+        const span = maxVal - minVal;
+        return {
+            min: minVal - span * 0.14,
+            max: maxVal + span * 0.18
         };
+    }
 
-        const formattedDatasets = rawDatasets.map((ds, idx) => {
+    const wrap = document.getElementById('chartWrap');
+    const ctx  = document.getElementById('bendunganChart').getContext('2d');
+    wrap.style.height = chartType === 'pie' ? '460px' : (rawDatasets.length * 175 + 90) + 'px';
+
+    const animation = reduceMotion ? false : { duration: 1300, easing: 'easeOutQuart' };
+
+    const tooltip = {
+        backgroundColor: 'rgba(15,23,42,.92)',
+        padding: 10,
+        cornerRadius: 10,
+        titleFont: { weight: 'bold' },
+        callbacks: { label: (c) => c.dataset.label + ': ' + fmtPoint(c.parsed.y ?? c.parsed) }
+    };
+
+    const pointAndRightLabelPlugin = {
+        id: 'pointAndRightLabel',
+        afterDatasetsDraw(chart) {
+            const c = chart.ctx;
+            const { right } = chart.chartArea;
+
+            chart.data.datasets.forEach((ds, i) => {
+                const meta = chart.getDatasetMeta(i);
+                if (!meta || meta.hidden) return;
+
+                const color = ds.borderColor || '#0f172a';
+                let lastIdx = -1;
+
+                ds.data.forEach((val, k) => {
+                    if (val === null || val === undefined) return;
+                    const pt = meta.data[k];
+                    if (!pt || isNaN(pt.x) || isNaN(pt.y)) return;
+
+                    lastIdx = k;
+
+                    const textVal = fmtPoint(val);
+                    c.save();
+                    c.font = 'bold 11px sans-serif';
+                    c.textAlign = 'center';
+                    c.textBaseline = 'bottom';
+
+                    c.lineWidth = 4;
+                    c.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+                    c.strokeText(textVal, pt.x, pt.y - 8);
+
+                    c.fillStyle = color;
+                    c.fillText(textVal, pt.x, pt.y - 8);
+                    c.restore();
+                });
+
+                if (lastIdx !== -1) {
+                    const lastPt = meta.data[lastIdx];
+                    if (lastPt && !isNaN(lastPt.x) && !isNaN(lastPt.y)) {
+                        const labelX = Math.min(lastPt.x + 24, right + 14);
+                        c.save();
+                        c.font = 'bold 12px sans-serif';
+                        c.textAlign = 'left';
+                        c.textBaseline = 'middle';
+
+                        c.lineWidth = 4;
+                        c.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+                        c.strokeText(ds.label, labelX, lastPt.y);
+
+                        c.fillStyle = color;
+                        c.fillText(ds.label, labelX, lastPt.y);
+                        c.restore();
+                    }
+                }
+            });
+        }
+    };
+
+    function buildChart() {
+        document.getElementById('chartSkeleton')?.remove();
+
+        if (chartType === 'pie') {
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: pieLabels,
+                    datasets: [{
+                        data: pieData,
+                        backgroundColor: palette.slice(0, pieLabels.length),
+                        borderColor: '#ffffff', borderWidth: 3, hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '55%',
+                    animation: reduceMotion ? false : { animateRotate: true, animateScale: true, duration: 1200 },
+                    plugins: {
+                        legend: { position: 'right', labels: { usePointStyle: true, padding: 14 } },
+                        title: { display: true, text: 'Perbandingan Data Laporan Terakhir', color: '#0f172a', font: { size: 14, weight: 'bold' } },
+                        tooltip: { ...tooltip, callbacks: { label: (c) => c.label + ': ' + fmtPoint(c.parsed) } }
+                    }
+                }
+            });
+            return;
+        }
+
+        const formatted = rawDatasets.map((ds, idx) => {
             const color = palette[idx % palette.length];
             return {
                 label: ds.label,
@@ -145,8 +472,12 @@
                 cubicInterpolationMode: 'monotone',
                 tension: 0.4,
                 borderWidth: 2.5,
-                pointRadius: 4,
-                pointHoverRadius: 6,
+                borderRadius: 6,
+                pointRadius: 4.5,
+                pointBackgroundColor: '#fff',
+                pointBorderColor: color,
+                pointBorderWidth: 2,
+                pointHoverRadius: 7,
                 spanGaps: true,
                 fill: false
             };
@@ -154,48 +485,58 @@
 
         const scales = {
             x: {
-                title: { display: true, text: 'Tanggal & Jam Laporan' },
-                ticks: { maxRotation: 45, minRotation: 0 }
+                title: { display: true, text: 'Tanggal & Jam Laporan', color: '#64748b' },
+                ticks: { maxRotation: 45, minRotation: 0, color: '#64748b' },
+                grid: { display: false }
             }
         };
 
-        // Sumbu Y ditumpuk atas-bawah (stack), masing-masing punya panel sendiri
         rawDatasets.forEach((ds, idx) => {
             const color = palette[idx % palette.length];
+            const mm = getDailyMinMax(ds.data, labels);
+
             scales['y' + idx] = {
                 type: 'linear',
                 position: 'left',
                 stack: 'panel',
                 stackWeight: 1,
                 offset: true,
-                title: { display: true, text: ds.label, color: color, font: { size: 11 } },
-                ticks: { color: color, maxTicksLimit: 3, callback: (v) => fmt(v) },
-                grid: { color: 'rgba(0,0,0,0.06)' },
-                border: { color: color },
-                grace: '10%'
+                min: mm.min,
+                max: mm.max,
+                title: { display: false },
+                ticks: { display: false },
+                grid: { color: 'rgba(148,163,184,.18)' },
+                border: { color: color }
             };
         });
 
         new Chart(ctx, {
             type: chartType,
-            data: { labels: labels, datasets: formattedDatasets },
-            plugins: [lastValuePlugin],
+            data: { labels: labels, datasets: formatted },
+            plugins: [pointAndRightLabelPlugin],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
-                plugins: {
-                    legend: { display: false }, // nama parameter sudah ada di judul tiap panel
-                    tooltip: {
-                        callbacks: {
-                            label: (c) => c.dataset.label + ': ' + fmt(c.parsed.y)
-                        }
+                layout: {
+                    padding: {
+                        left: 16,
+                        right: 230,
+                        top: 16,
+                        bottom: 8
                     }
                 },
+                animation: animation,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { display: false }, tooltip: tooltip },
                 scales: scales
             }
         });
     }
+
+    const chartIO = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) { buildChart(); chartIO.disconnect(); }
+    }, { threshold: 0.2 });
+    chartIO.observe(wrap);
 </script>
 @endif
 @endpush

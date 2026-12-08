@@ -6,32 +6,87 @@ use App\Http\Controllers\Controller;
 use App\Models\Bendungan;
 use App\Models\Monev;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
+    /** Hasil: AWAS | SIAGA | WASPADA | NORMAL, atau null jika tidak ada laporan. */
+    private function hitungStatus(Bendungan $bendungan, ?Monev $laporan): ?string
+    {
+        if (!$laporan) {
+            return null;
+        }
+
+        $th = StatistikBendunganController::resolveThresholds($bendungan);
+
+        $batasAwas    = $laporan->batas_awas    ?? ($th['awas']    ?? null);
+        $batasSiaga   = $laporan->batas_siaga   ?? ($th['siaga']   ?? null);
+        $batasWaspada = $laporan->batas_waspada ?? ($th['waspada'] ?? null);
+        $ma           = $laporan->elevasi_ma_terkini;
+
+        if (!is_null($ma) && !is_null($batasAwas) && (float) $ma >= (float) $batasAwas) {
+            return 'AWAS';
+        }
+        if (!is_null($ma) && !is_null($batasSiaga) && (float) $ma >= (float) $batasSiaga) {
+            return 'SIAGA';
+        }
+        if (!is_null($ma) && !is_null($batasWaspada) && (float) $ma >= (float) $batasWaspada) {
+            return 'WASPADA';
+        }
+
+        $raw = strtoupper((string) ($laporan->status_keamanan ?? ''));
+        if (in_array($raw, ['AWAS', 'SIAGA', 'WASPADA'], true)) {
+            return $raw;
+        }
+
+        return 'NORMAL'; // termasuk label AMAN
+    }
+
+    private function tgl(?Monev $m): ?string
+    {
+        return $m?->tanggal_laporan ? Carbon::parse($m->tanggal_laporan)->toDateString() : null;
+    }
+
     public function index()
     {
-        $bendungans = Bendungan::with(['monevs' => function ($query) {
-            $query->latest('tanggal_laporan')->latest('jam_laporan')->limit(1);
+        $todayStr = now()->toDateString();
+
+        $bendungans = Bendungan::with(['monevs' => function ($q) {
+            $q->orderByDesc('tanggal_laporan')->orderByDesc('jam_laporan');
         }])->orderBy('nama')->get();
 
-        $totalBendungan = $bendungans->count();
-        $totalAdmin = User::where('role', 'admin')->count();
-        $totalLaporanHariIni = Monev::whereDate('tanggal_laporan', now()->toDateString())->count();
+        $totalBendungan      = $bendungans->count();
+        $totalAdmin          = User::where('role', 'admin')->count();
+        $totalLaporanHariIni = Monev::whereDate('tanggal_laporan', $todayStr)->count();
 
-        $markers = $bendungans->map(function ($b) {
-            $latest = $b->monevs->first();
+        $statusHariIni = ['AWAS' => 0, 'SIAGA' => 0, 'WASPADA' => 0, 'NORMAL' => 0, 'BELUM' => 0];
+
+        $markers = $bendungans->map(function ($b) use ($todayStr, &$statusHariIni) {
+            // Laporan terbaru yang tanggalnya <= hari ini (laporan tanggal mendatang diabaikan)
+            $current = $b->monevs->first(fn ($m) => $this->tgl($m) !== null && $this->tgl($m) <= $todayStr);
+
+            // Laporan hari ini (untuk penghitung)
+            $today = ($current && $this->tgl($current) === $todayStr) ? $current : null;
+
+            $statusToday = $this->hitungStatus($b, $today);
+            if ($statusToday === null) {
+                $statusHariIni['BELUM']++;
+            } else {
+                $statusHariIni[$statusToday]++;
+            }
 
             return [
-                'id' => $b->id,
-                'nama' => $b->nama,
-                'alamat' => $b->alamat,
-                'latitude' => (float) ($b->latitude ?? -6.95),
-                'longitude' => (float) ($b->longitude ?? 108.55),
-                'elevasi_ma_terkini' => $latest?->elevasi_ma_terkini,
-                'volume_terkini' => $latest?->volume_terkini,
-                'status_keamanan' => $latest?->status_keamanan ?? 'NORMAL',
-                'detail_url' => route('superadmin.bendungan.statistik', $b->id),
+                'id'                 => $b->id,
+                'nama'               => $b->nama,
+                'alamat'             => $b->alamat,
+                'latitude'           => (float) ($b->latitude ?? -6.95),
+                'longitude'          => (float) ($b->longitude ?? 108.55),
+                'status'             => $this->hitungStatus($b, $current),
+                'is_today'           => $today !== null,
+                'tanggal'            => $current ? Carbon::parse($current->tanggal_laporan)->format('d/m/Y') . ' ' . substr((string) $current->jam_laporan, 0, 5) : null,
+                'elevasi_ma_terkini' => $current?->elevasi_ma_terkini,
+                'volume_terkini'     => $current?->volume_terkini,
+                'detail_url'         => route('superadmin.bendungan.statistik', $b->id),
             ];
         })->values();
 
@@ -40,6 +95,7 @@ class DashboardController extends Controller
             'totalBendungan',
             'totalAdmin',
             'totalLaporanHariIni',
+            'statusHariIni',
             'markers'
         ));
     }
