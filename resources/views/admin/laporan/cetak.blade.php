@@ -71,6 +71,47 @@
     .st-siaga   { background: #facc15; color: #422006; font-weight: 700; }
     .st-awas    { background: #ef4444; color: #ffffff; font-weight: 700; }
 
+    .pie-section {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 12px;
+        background: #ffffff;
+        border-top: 1px solid #1e293b;
+    }
+    .pie-box {
+        border: 1px solid #94a3b8;
+        padding: 8px 10px;
+        background: #ffffff;
+    }
+    .pie-box-title {
+        text-align: center;
+        font-weight: 800;
+        font-size: 12px;
+        color: #0f172a;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+    }
+    .pie-legend {
+        margin-top: 6px;
+        font-size: 10.5px;
+        color: #0f172a;
+    }
+    .pie-legend-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 2px;
+    }
+    .pie-swatch {
+        width: 9px;
+        height: 9px;
+        display: inline-block;
+        flex: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
     .report-page {
         margin-bottom: 20px;
     }
@@ -79,32 +120,75 @@
     }
 
     @media print {
+        @page {
+            margin: 8mm;
+        }
+
+        /* Sembunyikan semua elemen luar dari layout utama tanpa menyisakan ruang */
+        body > *:not(:has(#cetakPageWrapper)) {
+            display: none !important;
+        }
+
+        /* Sembunyikan elemen selain jalur menuju #cetakPageWrapper */
+        body *:not(:has(#cetakPageWrapper)):not(#cetakPageWrapper):not(#cetakPageWrapper *) {
+            display: none !important;
+        }
+
         .no-print {
             display: none !important;
         }
+
+        html,
         body {
             background: #ffffff !important;
             margin: 0 !important;
             padding: 0 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
+
+        /* Hilangkan padding/margin container pembungkus dari layouts.app */
+        body *:has(#cetakPageWrapper) {
+            margin: 0 !important;
+            padding: 0 !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            border: none !important;
+            box-shadow: none !important;
+            background: #ffffff !important;
+        }
+
         #cetakPageWrapper {
             max-width: none !important;
             margin: 0 !important;
             padding: 0 !important;
         }
+
+        /* Hilangkan border & rounded-2xl card pembungkus preview */
+        #cetakPageWrapper > div {
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
         #previewBox {
             border: 0 !important;
             padding: 0 !important;
+            margin: 0 !important;
             background: #ffffff !important;
             max-height: none !important;
             overflow: visible !important;
         }
+
         .report-page {
             page-break-after: always;
             break-after: page;
-            margin-bottom: 0 !important;
-            padding: 8px 12px;
+            margin: 0 !important;
+            padding: 0 !important;
         }
+
         .report-page:last-child {
             page-break-after: auto;
             break-after: auto;
@@ -327,16 +411,95 @@
         return s || '0';
     }
 
-    function fmtPct(part, total) {
+    function calcPct(part, total) {
         const p = Number(part);
         const t = Number(total);
-        if (Number.isNaN(p) || Number.isNaN(t) || t <= 0) return '-';
-        return ((p / t) * 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+        if (Number.isNaN(p) || Number.isNaN(t) || t <= 0 || p <= 0) return null;
+        return (p / t) * 100;
+    }
+
+    function fmtPct(pct) {
+        if (pct === null || pct === undefined || Number.isNaN(pct)) return '-';
+        return pct.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
     }
 
     function fmtText(v) {
         if (v === null || v === undefined || String(v).trim() === '') return '-';
         return esc(v);
+    }
+
+    function polarToCartesian(cx, cy, r, angleDeg) {
+        const rad = ((angleDeg - 90) * Math.PI) / 180;
+        return {
+            x: cx + r * Math.cos(rad),
+            y: cy + r * Math.sin(rad)
+        };
+    }
+
+    function buildPieSvg(slices) {
+        const cx = 110;
+        const cy = 62;
+        const r = 50;
+        const validSlices = slices.filter(function (sl) { return sl.value > 0; });
+        const total = validSlices.reduce(function (acc, sl) { return acc + sl.value; }, 0);
+
+        if (total <= 0) {
+            return '<svg viewBox="0 0 220 124" class="w-full max-w-[240px] h-auto mx-auto block">' +
+                '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#e2e8f0" stroke="#64748b" stroke-width="1"></circle>' +
+                '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" font-size="10" fill="#475569" font-family="Arial,sans-serif">0%</text>' +
+            '</svg>';
+        }
+
+        let startAngle = 0;
+        let paths = '';
+        let labels = '';
+
+        validSlices.forEach(function (sl) {
+            const pct = (sl.value / total) * 100;
+            const sweep = (pct / 100) * 360;
+            const endAngle = startAngle + sweep;
+
+            if (sweep >= 359.99) {
+                paths += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + sl.color + '" stroke="#ffffff" stroke-width="1"></circle>';
+            } else {
+                const p1 = polarToCartesian(cx, cy, r, startAngle);
+                const p2 = polarToCartesian(cx, cy, r, endAngle);
+                const largeArc = sweep > 180 ? 1 : 0;
+                paths += '<path d="M ' + cx + ' ' + cy + ' L ' + p1.x.toFixed(2) + ' ' + p1.y.toFixed(2) +
+                    ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' 1 ' + p2.x.toFixed(2) + ' ' + p2.y.toFixed(2) +
+                    ' Z" fill="' + sl.color + '" stroke="#ffffff" stroke-width="1"></path>';
+            }
+
+            if (pct >= 7) {
+                const midAngle = startAngle + sweep / 2;
+                const lp = polarToCartesian(cx, cy, r * 0.62, midAngle);
+                labels += '<text x="' + lp.x.toFixed(1) + '" y="' + (lp.y + 3).toFixed(1) + '" text-anchor="middle" ' +
+                    'font-size="9.5" font-weight="800" fill="' + (sl.textColor || '#ffffff') + '" font-family="Arial,sans-serif">' +
+                    pct.toFixed(2).replace('.', ',') + '%</text>';
+            }
+
+            startAngle = endAngle;
+        });
+
+        return '<svg viewBox="0 0 220 124" class="w-full max-w-[240px] h-auto mx-auto block">' +
+            paths + labels +
+        '</svg>';
+    }
+    function renderPieCard(title, slices) {
+        const visibleSlices = slices.filter(function (sl) { return Number(sl.value) > 0; });
+
+        const legendHtml = visibleSlices.map(function (sl) {
+            return '<div class="pie-legend-item">' +
+                '<span class="pie-swatch" style="background:' + sl.color + '"></span>' +
+                '<span>' + esc(sl.label) + '</span>' +
+            '</div>';
+        }).join('');
+
+        return '<div class="pie-box">' +
+            '<div class="pie-box-title">' + esc(title) + '</div>' +
+            buildPieSvg(visibleSlices) +
+            '<div class="pie-legend">' + legendHtml + '</div>' +
+        '</div>';
     }
 
     function buildCheckboxList() {
@@ -403,11 +566,31 @@
     }
 
     function renderSingleSheet(it) {
-        const volTot = it.volume_tampungan_total || it.volume_normal;
-        const pctVol = fmtPct(it.volume_terkini, volTot);
-        const pctKosong = fmtPct(it.tampungan_kosong, volTot);
-        const pctEfektif = fmtPct(it.volume_efektif_saat_ini || it.volume_efektif, it.volume_terkini || volTot);
-        const pctMati = fmtPct(it.tampungan_mati, it.volume_terkini || volTot);
+        const volTot = Number(it.volume_tampungan_total || it.volume_normal || 0);
+        const volTerkini = Number(it.volume_terkini || 0);
+        const volKosong = Number(it.tampungan_kosong || 0);
+        const volLebih = Number(it.tampungan_lebih || 0);
+        const volEfektif = Number(it.volume_efektif_saat_ini || it.volume_efektif || 0);
+        const volMati = Number(it.tampungan_mati || 0);
+
+        const pctVol = calcPct(volTerkini, volTot);
+        const pctKosong = calcPct(volKosong, volTot);
+        const pctLebih = calcPct(volLebih, volTot);
+
+        const baseTerkini = volTerkini > 0 ? volTerkini : (volEfektif + volMati);
+        const pctEfektif = calcPct(volEfektif, baseTerkini);
+        const pctMati = calcPct(volMati, baseTerkini);
+
+        const sisaSlices = [
+            { label: 'Volume Terkini', value: volTerkini, color: '#4f81bd', textColor: '#ffffff' },
+            { label: 'Tampungan Waduk Kosong', value: volKosong, color: '#c0504d', textColor: '#ffffff' },
+            { label: 'Tampungan Waduk Lebih', value: volLebih, color: '#22c55e', textColor: '#052e16' }
+        ];
+
+        const terkiniSlices = [
+            { label: 'Tampungan Efektif', value: volEfektif, color: '#38bdf8', textColor: '#0f172a' },
+            { label: 'Tampungan Mati', value: volMati, color: '#0f172a', textColor: '#ffffff' }
+        ];
 
         return '<section class="report-page">' +
             '<div class="sheet-card">' +
@@ -429,12 +612,12 @@
                         '<tr><td>Volume Tampungan Total</td><td></td><td class="sheet-num">' + fmtNum(it.volume_tampungan_total, 3) + ' m³</td><td></td><td></td></tr>' +
                         '<tr><td>Elevasi MAW</td><td></td><td class="sheet-num">' + fmtNum(it.elevasi_maw, 3) + ' mdpl</td><td></td><td></td></tr>' +
                         '<tr><td style="font-weight:700">Elevasi MA Terkini</td><td></td><td class="sheet-num" style="font-weight:700">' + fmtNum(it.elevasi_ma_terkini, 3) + ' mdpl</td><td></td><td></td></tr>' +
-                        '<tr><td style="font-weight:700">Volume Terkini</td><td></td><td class="sheet-num" style="font-weight:700">' + fmtNum(it.volume_terkini, 3) + ' m³</td><td></td><td class="sheet-pct">' + pctVol + '</td></tr>' +
+                        '<tr><td style="font-weight:700">Volume Terkini</td><td></td><td class="sheet-num" style="font-weight:700">' + fmtNum(it.volume_terkini, 3) + ' m³</td><td></td><td class="sheet-pct">' + fmtPct(pctVol) + '</td></tr>' +
                         '<tr><td>Volume Efektif</td><td></td><td class="sheet-num">' + fmtNum(it.volume_efektif, 3) + ' m³</td><td></td><td></td></tr>' +
-                        '<tr><td>Volume Efektif Saat Ini</td><td></td><td class="sheet-num">' + fmtNum(it.volume_efektif_saat_ini, 3) + ' m³</td><td></td><td class="sheet-pct">' + pctEfektif + '</td></tr>' +
-                        '<tr><td>Elevasi Tampungan Mati</td><td></td><td class="sheet-num">' + fmtNum(it.elevasi_tampungan_mati, 3) + ' mdpl</td><td></td><td class="sheet-pct">' + pctMati + '</td></tr>' +
+                        '<tr><td>Volume Efektif Saat Ini</td><td></td><td class="sheet-num">' + fmtNum(it.volume_efektif_saat_ini, 3) + ' m³</td><td></td><td class="sheet-pct">' + fmtPct(pctEfektif) + '</td></tr>' +
+                        '<tr><td>Elevasi Tampungan Mati</td><td></td><td class="sheet-num">' + fmtNum(it.elevasi_tampungan_mati, 3) + ' mdpl</td><td></td><td class="sheet-pct">' + fmtPct(pctMati) + '</td></tr>' +
                         '<tr><td>Luas Genangan MAN</td><td></td><td class="sheet-num">' + fmtNum(it.luas_genangan_man, 4) + ' km²</td><td></td><td></td></tr>' +
-                        '<tr><td>Luas Genangan Terkini</td><td></td><td class="sheet-num">' + fmtNum(it.luas_genangan, 4) + ' km²</td><td></td><td class="sheet-pct">' + pctKosong + '</td></tr>' +
+                        '<tr><td>Luas Genangan Terkini</td><td></td><td class="sheet-num">' + fmtNum(it.luas_genangan, 4) + ' km²</td><td></td><td class="sheet-pct">' + fmtPct(pctKosong) + '</td></tr>' +
                         '<tr><td>Q-Inflow</td><td></td><td class="sheet-num">' + fmtNum(it.q_inflow, 4) + ' m³/det</td><td></td><td></td></tr>' +
                         '<tr><td rowspan="4" style="vertical-align:top;font-weight:700">Q-Outflow</td><td>Irrigation Outlet</td><td class="sheet-num">' + fmtNum(it.q_outflow_irrigation, 4) + ' m³/det</td><td></td><td></td></tr>' +
                         '<tr><td>Intake PDAM</td><td class="sheet-num">' + fmtNum(it.q_outflow_intake_pdam, 4) + ' m³/det</td><td></td><td></td></tr>' +
@@ -459,13 +642,18 @@
                         '<tr class="st-siaga"><td>Yellow Alert</td><td style="text-align:center">SIAGA</td><td class="sheet-num">' + fmtNum(it.batas_siaga, 3) + ' Mdpl</td><td></td></tr>' +
                         '<tr class="st-awas"><td>Red Alert</td><td style="text-align:center">AWAS</td><td class="sheet-num">' + fmtNum(it.batas_awas, 3) + ' Mdpl</td><td></td></tr>' +
                         '<tr class="sheet-subhead"><td colspan="5">SISA TAMPUNGAN WADUK</td></tr>' +
-                        '<tr><td>Volume Terkini</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.volume_terkini, 3) + '</td><td class="sheet-pct">' + pctVol + '</td></tr>' +
-                        '<tr><td>Tampungan Kosong</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.tampungan_kosong, 3) + '</td><td class="sheet-pct">' + pctKosong + '</td></tr>' +
-                        '<tr><td>Tampungan Lebih</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.tampungan_lebih, 3) + '</td><td class="sheet-num">-</td></tr>' +
-                        '<tr><td>Tampungan Efektif</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.volume_efektif, 3) + '</td><td class="sheet-pct">' + pctEfektif + '</td></tr>' +
-                        '<tr><td>Tampungan Mati</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.tampungan_mati, 3) + '</td><td class="sheet-pct">' + pctMati + '</td></tr>' +
+                        '<tr><td>Volume Terkini</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.volume_terkini, 3) + '</td><td class="sheet-pct">' + fmtPct(pctVol) + '</td></tr>' +
+                        '<tr><td>Tampungan Waduk Kosong</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.tampungan_kosong, 3) + '</td><td class="sheet-pct">' + fmtPct(pctKosong) + '</td></tr>' +
+                        '<tr><td>Tampungan Waduk Lebih</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.tampungan_lebih, 3) + '</td><td class="sheet-pct">' + fmtPct(pctLebih) + '</td></tr>' +
+                        '<tr><td>Tampungan Efektif</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.volume_efektif, 3) + '</td><td class="sheet-pct">' + fmtPct(pctEfektif) + '</td></tr>' +
+                        '<tr><td>Tampungan Mati</td><td colspan="2"></td><td class="sheet-num">' + fmtNum(it.tampungan_mati, 3) + '</td><td class="sheet-pct">' + fmtPct(pctMati) + '</td></tr>' +
                     '</tbody>' +
                 '</table>' +
+
+                '<div class="pie-section">' +
+                    renderPieCard('SISA TAMPUNGAN', sisaSlices) +
+                    renderPieCard('TAMPUNGAN TERKINI', terkiniSlices) +
+                '</div>' +
             '</div>' +
         '</section>';
     }
