@@ -70,10 +70,9 @@
     $namaBendunganLower = mb_strtolower((string) ($bendungan->nama ?? ''));
     if ($namaBendunganLower !== '' && !empty($cfgStatus['profiles']) && is_array($cfgStatus['profiles'])) {
         foreach ($cfgStatus['profiles'] as $prof) {
-            foreach ($prof['match'] ?? [] as $kw) {
-                $kw = mb_strtolower(trim((string) $kw));
-                if ($kw !== '' && str_contains($namaBendunganLower, $kw)) {
-                    $activeStatusCfg = array_merge($defaultStatus, $prof);
+            foreach ($prof['match'] ?? [] as$kw) {
+                $kw = mb_strtolower(trim((string)$kw));
+                if ($kw !== '' && str_contains($namaBendunganLower, $kw)) {$activeStatusCfg = array_merge($defaultStatus,$prof);
                     break 2;
                 }
             }
@@ -82,21 +81,21 @@
 
     $hitungStatusDariElevasi = function ($elevasiRaw) use ($activeStatusCfg): string {
         $normalLabel = strtoupper((string) ($activeStatusCfg['normal_label'] ?? 'NORMAL'));
-        if ($elevasiRaw === null || $elevasiRaw === '') {
+        if ($elevasiRaw === null ||$elevasiRaw === '') {
             return $normalLabel;
         }
-        $elevasi = (float) $elevasiRaw;
+        $elevasi = (float)$elevasiRaw;
         $awas    = (float) ($activeStatusCfg['awas'] ?? 713.570);
         $siaga   = (float) ($activeStatusCfg['siaga'] ?? 712.800);
         $waspada = (float) ($activeStatusCfg['waspada'] ?? 712.650);
 
-        if ($elevasi >= $awas) {
+        if ($elevasi >=$awas) {
             return 'AWAS';
         }
-        if ($elevasi >= $siaga) {
+        if ($elevasi >=$siaga) {
             return 'SIAGA';
         }
-        if ($elevasi >= $waspada) {
+        if ($elevasi >=$waspada) {
             return 'WASPADA';
         }
         return $normalLabel;
@@ -124,12 +123,19 @@
             </p>
         </div>
 
-        <button type="button"
-                onclick="openModal('modalInputLaporan')"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-[#f5b82e] hover:bg-amber-300 active:bg-amber-400 text-[#041c32] shadow-sm transition cursor-pointer shrink-0">
-            <span class="text-base leading-none">+</span>
-            <span>Input Laporan Baru</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a href="{{ route('admin.laporan.cetak') }}"
+               class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-white/10 hover:bg-white/20 text-white border border-[#f5b82e]/60 transition">
+                <span>Cetak Laporan</span>
+            </a>
+
+            <button type="button"
+                    onclick="openModal('modalInputLaporan')"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-[#f5b82e] hover:bg-amber-300 active:bg-amber-400 text-[#041c32] shadow-sm transition cursor-pointer">
+                <span class="text-base leading-none">+</span>
+                <span>Input Laporan Baru</span>
+            </button>
+        </div>
     </div>
 
     <!-- Table Card -->
@@ -149,7 +155,7 @@
                     <tr class="bg-[#0a2e52] text-[#f5b82e] uppercase text-[11px] tracking-wider border-b border-[#041c32]">
                         <th class="sticky left-0 z-10 bg-[#0a2e52] py-3 px-3.5 font-bold whitespace-nowrap">Tanggal</th>
                         <th class="py-3 px-3.5 font-bold whitespace-nowrap">Jam</th>
-                        @foreach($kolom as [$field, $label, $tipe])
+                        @foreach($kolom as [$field, $label,$tipe])
                             <th class="py-3 px-3.5 font-bold whitespace-nowrap {{ $tipe === 'num' ? 'text-right' : 'text-left' }}">{{ $label }}</th>
                         @endforeach
                         <th class="py-3 px-3.5 font-bold whitespace-nowrap text-center">Status</th>
@@ -175,10 +181,10 @@
                                 {{ substr($item->jam_laporan, 0, 5) }}
                             </td>
 
-                            @foreach($kolom as [$field, $label, $tipe, $dec, $tebal])
+                            @foreach($kolom as [$field, $label,$tipe, $dec,$tebal])
                                 @if($tipe === 'num')
                                     <td class="py-3 px-3.5 font-mono text-right whitespace-nowrap {{ $tebal ? 'font-semibold text-[#041c32]' : '' }}">
-                                        {{ $fmtFloat($item->{$field}, $dec) }}
+                                        {{ $fmtFloat($item->{$field},$dec) }}
                                     </td>
                                 @else
                                     <td class="py-3 px-3.5 whitespace-nowrap">
@@ -237,8 +243,8 @@
                        class="px-3 py-1.5 rounded-lg bg-[#041c32] hover:bg-[#0a2e52] text-[#f5b82e] font-semibold transition">&laquo;</a>
                 @endif
 
-                @foreach($laporans->getUrlRange(1, $laporans->lastPage()) as $page => $url)
-                    @if($page == $laporans->currentPage())
+                @foreach($laporans->getUrlRange(1,$laporans->lastPage()) as $page =>$url)
+                    @if($page ==$laporans->currentPage())
                         <span class="px-3 py-1.5 rounded-lg bg-[#f5b82e] text-[#041c32] font-extrabold">{{ $page }}</span>
                     @else
                         <a href="{{ $url }}"
@@ -312,7 +318,7 @@
                     <div>
                         <span class="text-[11px] font-bold uppercase tracking-wider text-[#f5b82e]">Perbarui Data</span>
                         <h2 class="text-base sm:text-lg font-bold text-white">
-                            Edit Laporan {{ $item->tanggal_laporan->format('d/m/Y') }} {{ substr($item->jam_laporan, 0, 5) }} — {{ $bendungan->nama }}
+                            Edit Laporan {{ $item->tanggal_laporan->format('d/m/Y') }} {{ substr($item->jam_laporan, 0, 5) }} — {{$bendungan->nama }}
                         </h2>
                     </div>
                     <button type="button" onclick="closeModal('modalEditLaporan{{ $item->id }}')"

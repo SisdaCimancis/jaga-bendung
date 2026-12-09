@@ -173,6 +173,24 @@ class LaporanController extends Controller
         return str_replace(',', '.', $v);
     }
 
+    public function cetak()
+        {
+            $bendungan = $this->getAuthorizedBendungan();
+
+            $laporans = Monev::with('user')
+                ->where('bendungan_id', $bendungan->id)
+                ->orderByDesc('tanggal_laporan')
+                ->orderByDesc('jam_laporan')
+                ->orderByDesc('id')
+                ->get()
+                ->map(function (Monev $item) use ($bendungan) {
+                    $item->status_keamanan = $this->resolveStatusKeamanan($bendungan, $item->elevasi_ma_terkini);
+                    return $item;
+                });
+
+            return view('admin.laporan.cetak', compact('bendungan', 'laporans'));
+        }
+
     private function validateLaporan(Request $request): array
     {
         $numericFields = [

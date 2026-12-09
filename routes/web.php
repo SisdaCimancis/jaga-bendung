@@ -38,6 +38,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/laporan', [AdminLaporanController::class, 'index'])->name('laporan.index');
         Route::post('/laporan', [AdminLaporanController::class, 'store'])->name('laporan.store');
+        Route::get('/laporan/cetak', [AdminLaporanController::class, 'cetak'])->name('laporan.cetak');
         Route::put('/laporan/{monev}', [AdminLaporanController::class, 'update'])->name('laporan.update');
         Route::delete('/laporan/{monev}', [AdminLaporanController::class, 'destroy'])->name('laporan.destroy');
     });
