@@ -7,8 +7,26 @@
         return is_numeric($raw) ? str_replace('.', ',', (string) $raw) : (string) $raw;
     };
 
+    $normalizeTime = function ($rawTime): string {
+        $s = trim((string) ($rawTime ?? ''));
+        if ($s === '') {
+            return '';
+        }
+        $s = preg_replace('/\s*wib\s*/i', '', $s);
+        $s = str_replace('.', ':', $s);
+        if (preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', $s, $m)) {
+            $hh = str_pad($m[1], 2, '0', STR_PAD_LEFT);
+            $mm = $m[2];
+            return $hh . ':' . $mm;
+        }
+        return '';
+    };
+
     $tanggal = $laporan ? $laporan->tanggal_laporan->toDateString() : now()->toDateString();
     $jam     = $laporan ? substr((string) $laporan->jam_laporan, 0, 5) : now()->format('H:i');
+
+    $jamChRaw = old('jam_pengamatan_ch', $laporan?->jam_pengamatan_ch ?? '');
+    $jamCh    = $normalizeTime($jamChRaw);
 
     $cfg = config('bendungan_status');
     $defaultCfg = $cfg['default'] ?? [
@@ -246,7 +264,7 @@
             ['rembesan_total',         'Rembesan Jumlah',                       'decimal', '0,0000', null],
             ['curah_hujan',            'Curah Hujan (mm)',                      'decimal', '0,00',   null],
             ['waktu_hujan',            'Waktu Hujan',                           'text',    null,     null],
-            ['jam_pengamatan_ch',      'Jam Pengamatan CH',                     'text',    null,     '07:00 WIB'],
+            ['jam_pengamatan_ch',      'Jam Pengamatan CH (WIB)',               'time',    null,     null],
             ['cuaca',                  'Cuaca',                                 'text',    null,     'Cerah / Hujan'],
             ['kecepatan_angin',        'Kecepatan Angin (km/jam)',              'decimal', '0,00',   null],
             ['suhu',                   'Suhu (°C)',                             'decimal', '0,0',    null],
@@ -274,6 +292,13 @@
                                         name="{{ $name }}"
                                         value="{{ $val($name) }}"
                                         class="waduk-control js-koma-input"
+                                    >
+                                @elseif($kind === 'time')
+                                    <input
+                                        type="time"
+                                        name="{{ $name }}"
+                                        value="{{ $name === 'jam_pengamatan_ch' ? $jamCh : $val($name) }}"
+                                        class="waduk-control"
                                     >
                                 @else
                                     <input
@@ -351,7 +376,6 @@
     }
     window.__wadukKomaInit = true;
 
-    // Koma = desimal. Titik (pemisah ribuan) dibuang. Karakter lain dibuang.
     function bersihkanAngkaKoma(raw) {
         var cleaned = String(raw || '').replace(/[^0-9,]/g, '');
         var parts = cleaned.split(',');
@@ -404,8 +428,6 @@
         }
     }
 
-    // Blok huruf/simbol saat mengetik. Titik masih boleh diketik
-    // (akan dibuang otomatis oleh prosesInput).
     document.addEventListener('beforeinput', function (e) {
         var target = e.target;
         if (!target || !target.classList || !target.classList.contains('js-koma-input')) {
