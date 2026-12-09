@@ -121,6 +121,7 @@
 
     @media print {
         @page {
+            size: A4 portrait;
             margin: 8mm;
         }
 
@@ -128,8 +129,6 @@
         body > *:not(:has(#cetakPageWrapper)) {
             display: none !important;
         }
-
-        /* Sembunyikan elemen selain jalur menuju #cetakPageWrapper */
         body *:not(:has(#cetakPageWrapper)):not(#cetakPageWrapper):not(#cetakPageWrapper *) {
             display: none !important;
         }
@@ -164,7 +163,6 @@
             padding: 0 !important;
         }
 
-        /* Hilangkan border & rounded-2xl card pembungkus preview */
         #cetakPageWrapper > div {
             border: none !important;
             border-radius: 0 !important;
@@ -182,16 +180,62 @@
             overflow: visible !important;
         }
 
+        /* Satu laporan = satu halaman, tidak boleh terbelah */
         .report-page {
-            page-break-after: always;
+            break-inside: avoid;
+            page-break-inside: avoid;
             break-after: page;
+            page-break-after: always;
             margin: 0 !important;
             padding: 0 !important;
         }
-
         .report-page:last-child {
-            page-break-after: auto;
             break-after: auto;
+            page-break-after: auto;
+        }
+
+        /* Pemadatan agar muat satu halaman A4 */
+        .sheet-card {
+            font-size: 10px;
+            line-height: 1.2;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .sheet-title {
+            font-size: 13px;
+            padding: 4px 8px;
+        }
+        .sheet-meta td {
+            padding: 3px 6px;
+        }
+        .sheet-grid {
+            table-layout: fixed;
+        }
+        .sheet-grid td,
+        .sheet-grid th {
+            padding: 2px 6px;
+            font-size: 10px;
+            overflow-wrap: anywhere;
+        }
+        .pie-section {
+            gap: 8px;
+            padding: 6px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .pie-box {
+            padding: 4px 6px;
+        }
+        .pie-box-title {
+            font-size: 10.5px;
+            margin-bottom: 2px;
+        }
+        .pie-box svg {
+            max-width: 150px !important;
+        }
+        .pie-legend {
+            font-size: 9.5px;
+            margin-top: 2px;
         }
     }
 </style>
@@ -485,6 +529,7 @@
             paths + labels +
         '</svg>';
     }
+
     function renderPieCard(title, slices) {
         const visibleSlices = slices.filter(function (sl) { return Number(sl.value) > 0; });
 
@@ -677,6 +722,34 @@
 
         box.innerHTML = filtered.map(renderSingleSheet).join('');
     };
+
+    // ---- Nama file default saat Print / Save as PDF: Bendungan_Nama_Tanggal ----
+    function buildFileTitle() {
+        const nama = String(bendunganNama)
+            .replace(/^bendungan\s+/i, '')       // hindari "Bendungan_Bendungan_..."
+            .trim()
+            .replace(/[^\w\-]+/g, '_')
+            .replace(/^_+|_+$/g, '') || 'Unit';
+
+        const dates = getFilteredItems().map(function (it) { return it.tanggal_iso; }).sort();
+        let tgl;
+        if (!dates.length) {
+            tgl = new Date().toISOString().slice(0, 10);
+        } else if (dates[0] === dates[dates.length - 1]) {
+            tgl = dates[0];
+        } else {
+            tgl = dates[0] + '_sd_' + dates[dates.length - 1];
+        }
+        return 'Bendungan_' + nama + '_' + tgl;
+    }
+
+    const originalTitle = document.title;
+    window.addEventListener('beforeprint', function () {
+        document.title = buildFileTitle();
+    });
+    window.addEventListener('afterprint', function () {
+        document.title = originalTitle;
+    });
 
     buildCheckboxList();
     renderPreview();
