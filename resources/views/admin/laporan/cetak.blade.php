@@ -345,79 +345,73 @@
      class="max-w-7xl mx-auto space-y-6">
 
     <!-- Header -->
-    <div class="no-print rounded-2xl bg-[#041c32] text-white p-5 sm:p-6 shadow-md border-b-4 border-[#f5b82e] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#f5b82e] text-[#041c32] uppercase mb-1.5">
-                <span>UNIT {{ strtoupper($bendungan->nama) }}</span>
-            </div>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                Preview &amp; Cetak Laporan
-            </h1>
-            <p class="text-xs sm:text-sm text-sky-200">
-                Pilih rentang tanggal atau beberapa tanggal, periksa preview, lalu cetak / simpan PDF.
-            </p>
+    <header class="no-print rounded-3xl bg-gradient-to-br from-sky-100 via-sky-50 to-white border border-sky-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="min-w-0">
+            <p class="text-xs font-semibold text-sky-700">Unit {{ $bendungan->nama }}</p>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f2f4a]">Preview &amp; Cetak Laporan</h1>
+            <p class="mt-1 text-sm text-slate-600">Pilih tanggal, periksa preview, lalu cetak atau simpan sebagai PDF.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             <a href="{{ route('admin.laporan.index') }}"
-               class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition">
+               class="px-4 py-2.5 rounded-xl text-sm font-bold bg-white hover:bg-sky-50 text-sky-800 border border-sky-200">
                 &larr; Kembali
             </a>
             <button type="button" onclick="window.print()"
-                    class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#f5b82e] hover:bg-amber-300 text-[#041c32] shadow-sm transition cursor-pointer">
+                    class="px-5 py-2.5 rounded-xl text-sm font-bold bg-[#0a74c9] hover:bg-[#085c9f] text-white cursor-pointer">
                 Cetak / Download PDF
             </button>
         </div>
-    </div>
+    </header>
 
     <!-- Filter Tanggal -->
     <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-        <div class="grid grid-cols-2 max-w-md gap-1.5 rounded-xl bg-slate-100 p-1">
+        <div class="grid grid-cols-2 max-w-md gap-1.5 rounded-full bg-sky-50 border border-sky-100 p-1">
             <button type="button" id="btnModeRange" onclick="setCetakMode('range')"
-                    class="rounded-lg py-2 text-xs font-bold bg-white text-[#041c32] shadow-sm transition cursor-pointer">
+                    class="rounded-full py-2 text-xs font-bold bg-[#0a74c9] text-white shadow-sm transition cursor-pointer">
                 Rentang Tanggal
             </button>
             <button type="button" id="btnModeMulti" onclick="setCetakMode('multi')"
-                    class="rounded-lg py-2 text-xs font-bold text-slate-600 hover:text-[#041c32] transition cursor-pointer">
+                    class="rounded-full py-2 text-xs font-bold text-slate-600 hover:text-sky-800 transition cursor-pointer">
                 Pilih Beberapa Tanggal
             </button>
         </div>
 
         <div id="boxRange" class="grid grid-cols-1 sm:grid-cols-2 max-w-2xl gap-4">
             <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Dari Tanggal</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Dari Tanggal</label>
                 <input type="date" id="tglMulai" value="{{ now()->subDays(7)->toDateString() }}"
                        onchange="renderPreview()"
-                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800">
+                       class="w-full h-11 rounded-xl border border-slate-200 bg-sky-50/50 px-3 text-sm text-[#0f2f4a] focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-200">
             </div>
             <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai Tanggal</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Sampai Tanggal</label>
                 <input type="date" id="tglSelesai" value="{{ now()->toDateString() }}"
                        onchange="renderPreview()"
-                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800">
+                       class="w-full h-11 rounded-xl border border-slate-200 bg-sky-50/50 px-3 text-sm text-[#0f2f4a] focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-200">
             </div>
         </div>
 
         <div id="boxMulti" class="hidden space-y-2">
             <div class="flex items-center justify-between max-w-2xl">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pilih Tanggal Laporan</span>
+                <span class="text-xs font-semibold text-slate-600">Pilih Tanggal Laporan</span>
                 <div class="flex gap-3 text-xs font-semibold">
                     <button type="button" id="pilihSemuaTgl" class="text-sky-700 hover:underline cursor-pointer">Pilih semua</button>
                     <button type="button" id="hapusSemuaTgl" class="text-slate-500 hover:underline cursor-pointer">Hapus</button>
                 </div>
             </div>
             <div id="daftarCheckboxTanggal"
-                 class="max-w-2xl max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-slate-50/50"></div>
+                 class="max-w-2xl max-h-56 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-white"></div>
         </div>
     </div>
 
     <!-- Preview -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="no-print px-5 py-3 bg-[#041c32] text-white border-b-2 border-[#f5b82e] flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-[#f5b82e]">Preview Format Cetak</span>
-            <span id="labelJumlahPreview" class="text-xs font-semibold text-sky-200">0 laporan</span>
+        <div class="no-print px-5 py-3.5 border-b border-sky-100 flex items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold text-[#0f2f4a]">Preview Format Cetak</h2>
+            <span id="labelJumlahPreview" class="px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-xs font-bold text-sky-800">0 laporan</span>
         </div>
-        <div id="previewBox" class="p-4 sm:p-6 bg-slate-100 max-h-[75vh] overflow-y-auto"></div>
+        <div id="previewBox" class="p-4 sm:p-6 bg-sky-50/60 max-h-[75vh] overflow-y-auto"></div>
     </div>
 </div>
 @endsection
@@ -547,6 +541,14 @@
         '</div>';
     }
 
+    // Warna status sama dengan halaman lain
+    function warnaStatus(st) {
+        if (st === 'AWAS') return 'bg-red-600 text-white';
+        if (st === 'SIAGA') return 'bg-yellow-300 text-yellow-950';
+        if (st === 'WASPADA') return 'bg-green-500 text-white';
+        return 'bg-white text-slate-700 ring-1 ring-slate-300';
+    }
+
     function buildCheckboxList() {
         const box = document.getElementById('daftarCheckboxTanggal');
         if (!box) return;
@@ -555,13 +557,13 @@
             return;
         }
         box.innerHTML = items.map(function (it, idx) {
-            return '<label class="flex items-center justify-between px-3.5 py-2 text-xs hover:bg-amber-50/60 cursor-pointer">' +
+            return '<label class="flex items-center justify-between px-3.5 py-2 text-xs hover:bg-sky-50 cursor-pointer">' +
                 '<span class="flex items-center gap-2.5">' +
                     '<input type="checkbox" class="js-tgl-chk rounded border-slate-300" value="' + esc(it.id) + '" ' + (idx === 0 ? 'checked' : '') + ' onchange="renderPreview()">' +
-                    '<strong class="text-[#041c32]">' + esc(it.tanggal_fmt) + '</strong>' +
+                    '<strong class="text-[#0f2f4a]">' + esc(it.tanggal_fmt) + '</strong>' +
                     '<span class="text-slate-500">(' + esc(it.jam_fmt) + ')</span>' +
                 '</span>' +
-                '<span class="font-bold text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-800">' + esc(it.status) + '</span>' +
+                '<span class="font-bold text-[11px] px-2.5 py-0.5 rounded-full ' + warnaStatus(it.status) + '">' + esc(it.status) + '</span>' +
             '</label>';
         }).join('');
     }
@@ -574,13 +576,13 @@
         const boxMulti = document.getElementById('boxMulti');
 
         if (mode === 'multi') {
-            bMulti.className = 'rounded-lg py-2 text-xs font-bold bg-white text-[#041c32] shadow-sm transition cursor-pointer';
-            bRange.className = 'rounded-lg py-2 text-xs font-bold text-slate-600 hover:text-[#041c32] transition cursor-pointer';
+            bMulti.className = 'rounded-full py-2 text-xs font-bold bg-[#0a74c9] text-white shadow-sm transition cursor-pointer';
+            bRange.className = 'rounded-full py-2 text-xs font-bold text-slate-600 hover:text-sky-800 transition cursor-pointer';
             boxRange.classList.add('hidden');
             boxMulti.classList.remove('hidden');
         } else {
-            bRange.className = 'rounded-lg py-2 text-xs font-bold bg-white text-[#041c32] shadow-sm transition cursor-pointer';
-            bMulti.className = 'rounded-lg py-2 text-xs font-bold text-slate-600 hover:text-[#041c32] transition cursor-pointer';
+            bRange.className = 'rounded-full py-2 text-xs font-bold bg-[#0a74c9] text-white shadow-sm transition cursor-pointer';
+            bMulti.className = 'rounded-full py-2 text-xs font-bold text-slate-600 hover:text-sky-800 transition cursor-pointer';
             boxMulti.classList.add('hidden');
             boxRange.classList.remove('hidden');
         }
