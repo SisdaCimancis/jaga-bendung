@@ -4,184 +4,160 @@
 
 @push('styles')
 <style>
-    @keyframes dbFadeUp {
-        from { opacity: 0; transform: translateY(14px); }
-        to   { opacity: 1; transform: none; }
-    }
-    @keyframes bdnPulse {
-        from { transform: scale(1); opacity: .75; }
-        to   { transform: scale(2.35); opacity: 0; }
-    }
-    @keyframes dbFloatBadge {
-        0%, 100% { transform: translateY(0); }
-        50%      { transform: translateY(-2px); }
-    }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+#dashboardRoot{--ink:#0f172a;--mute:#64748b;--line:#e8edf3;--bg:#f5f7fb;--primary:#2563eb;--primary-soft:#eaf1ff;font-family:'Inter',system-ui,sans-serif;color:var(--ink)}
+#dashboardRoot *{box-sizing:border-box}
 
-    .db-in {
-        opacity: 0;
-        animation: dbFadeUp .55s cubic-bezier(.2, .7, .2, 1) forwards;
-    }
-    .db-card {
-        transition: transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s ease, border-color .25s ease;
-    }
-    .db-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 14px 28px -12px rgba(15, 23, 42, .16);
-        border-color: rgba(14, 165, 233, .35);
-    }
-    .db-badge-float {
-        animation: dbFloatBadge 2.8s ease-in-out infinite;
-    }
-    .db-dam-item {
-        transition: background-color .2s ease, transform .2s cubic-bezier(.2, .7, .2, 1), box-shadow .2s ease;
-    }
-    .db-dam-item:hover {
-        background-color: #f8fafc;
-        transform: translateX(4px);
-    }
-    .db-dam-item.is-selected {
-        background-color: #f0f9ff;
-        box-shadow: inset 3px 0 0 #0284c7;
-    }
+/* Panggung peta layar penuh */
+.dm-stage{position:relative;height:calc(100vh - 96px);min-height:620px;border-radius:24px;overflow:hidden;background:#0b1620;box-shadow:0 10px 30px -10px rgba(15,23,42,.35)}
+.dm-stage:fullscreen{height:100vh;border-radius:0}
+#map{position:absolute;inset:0;z-index:0}
 
-    .bdn-pin { background: transparent; border: 0; }
-    .bdn-dot {
-        width: 30px; height: 30px; border-radius: 9999px;
-        border: 3px solid #fff; box-shadow: 0 4px 12px rgba(15, 23, 42, .35);
-        display: flex; align-items: center; justify-content: center;
-        font: 800 14px/1 sans-serif; position: relative;
-        transition: transform .22s ease;
-    }
-    .bdn-dot:hover { transform: scale(1.12); }
-    .bdn-dot.pulse::after {
-        content: ''; position: absolute; inset: -4px; border-radius: 9999px;
-        border: 2.5px solid currentColor; opacity: .75;
-        animation: bdnPulse 1.6s ease-out infinite;
-    }
-    .leaflet-popup-content { margin: 12px 14px; }
+/* Panel kaca di atas peta */
+.glass{background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:20px;box-shadow:0 10px 30px -10px rgba(15,23,42,.45)}
+.dm-left{position:absolute;z-index:600;top:16px;left:16px;width:300px;max-height:calc(100% - 32px);display:flex;flex-direction:column;gap:12px;overflow-y:auto;scrollbar-width:none}
+.dm-left::-webkit-scrollbar{display:none}
+.dm-title{padding:18px}
+.dm-title h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em}
+.dm-title p{margin:3px 0 0;font-size:13px;color:var(--mute)}
+.dm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.dm-stat{padding:10px;border-radius:14px;background:var(--bg)}
+.dm-stat b{display:block;font-size:22px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dm-stat span{display:block;margin-top:3px;font-size:11px;line-height:1.25;color:var(--mute);font-weight:500}
 
-    @media (prefers-reduced-motion: reduce) {
-        .db-in, .db-card, .db-badge-float, .db-dam-item, .bdn-dot, .bdn-dot.pulse::after {
-            animation: none !important;
-            transition: none !important;
-            opacity: 1 !important;
-            transform: none !important;
-        }
-    }
+.dm-filters{padding:8px;display:grid;gap:2px}
+.dm-filters h2{margin:6px 10px 4px;font-size:12px;font-weight:600;color:var(--mute)}
+.dm-filter{--c:#94a3b8;--soft:#f1f5f9;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 10px;padding:9px 10px;border:0;border-radius:12px;background:transparent;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.dm-filter:hover{background:var(--bg)}
+.dm-filter[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--c)}
+.dm-filter .dot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px var(--soft)}
+.dm-filter small{font-size:13px;font-weight:600}
+.dm-filter b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.dm-bar{grid-column:2/4;height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.dm-bar i{display:block;height:100%;border-radius:99px;background:var(--c);width:var(--w,0%)}
+
+/* Kanan: daftar bendungan */
+.dm-right{position:absolute;z-index:600;top:16px;right:16px;bottom:16px;width:340px;display:flex;flex-direction:column;overflow:hidden;transition:transform .3s,opacity .3s}
+.dm-stage.list-closed .dm-right{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+.dm-head{padding:16px 18px 10px}
+.dm-head h2{margin:0;font-size:16px;font-weight:700}
+.dm-head p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.dm-search{margin:0 14px 10px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;font:500 14px 'Inter',sans-serif;background:var(--bg);color:var(--ink)}
+#damList{list-style:none;margin:0;padding:0 8px 8px;overflow-y:auto;flex:1;min-height:0}
+.dm-item{display:flex;align-items:center;gap:12px;padding:10px;margin-bottom:2px;border-radius:14px;cursor:pointer;font-size:14px}
+.dm-item[hidden]{display:none}
+.dm-item:hover{background:var(--bg)}
+.dm-item.is-selected{background:var(--primary-soft)}
+.dm-avatar{width:36px;height:36px;border-radius:11px;flex:none;display:grid;place-items:center;font:800 14px/1 'Inter',sans-serif}
+.dm-empty{padding:24px 18px;text-align:center;font-size:14px;color:var(--mute)}
+
+/* Tombol melayang */
+.dm-tools{position:absolute;z-index:600;top:16px;right:372px;display:flex;gap:8px;transition:right .3s}
+.dm-stage.list-closed .dm-tools{right:16px}
+.dm-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:rgba(255,255,255,.94);border-radius:12px;padding:10px 14px;font:600 13px 'Inter',sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px -6px rgba(15,23,42,.5)}
+.dm-btn:hover{background:#fff;color:var(--primary)}
+.dm-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.dm-legend{position:absolute;z-index:600;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;max-width:calc(100% - 700px);padding:9px 16px;border-radius:14px;font-size:12px;font-weight:500}
+.dm-legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c);border:1px solid #94a3b8;vertical-align:-1px}
+.dm-filter:focus-visible,.dm-btn:focus-visible,.dm-item:focus-visible,.dm-search:focus-visible{outline:3px solid #93b4f5;outline-offset:2px}
+
+/* Pin */
+.bdn-pin{background:transparent;border:0}
+.bdn-dot{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 6px 16px rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;font:800 14px/1 'Inter',sans-serif;position:relative}
+.bdn-dot.pulse::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2.5px solid currentColor;animation:bdnPulse 1.6s ease-out infinite}
+@keyframes bdnPulse{from{transform:scale(1);opacity:.75}to{transform:scale(2.3);opacity:0}}
+.leaflet-popup-content-wrapper{border-radius:18px;box-shadow:0 16px 40px -12px rgba(15,23,42,.4)}
+.leaflet-popup-content{margin:16px 18px}
+.leaflet-bottom.leaflet-left{margin-bottom:8px}
+
+@media(max-width:1100px){.dm-legend{max-width:calc(100% - 340px);left:calc(50% - 10px)}}
+@media(max-width:900px){
+  .dm-stage{height:calc(100vh - 80px);min-height:560px}
+  .dm-left{width:calc(100% - 32px);flex-direction:column}
+  .dm-stats{display:none}
+  .dm-title{padding:14px 16px}
+  .dm-filters{display:flex;overflow-x:auto;padding:8px;gap:6px}
+  .dm-filters h2{display:none}
+  .dm-filter{flex:none;grid-template-columns:auto auto auto}
+  .dm-bar{display:none}
+  .dm-right{top:auto;left:16px;width:auto;height:46%}
+  .dm-stage.list-closed .dm-right{transform:translateY(calc(100% + 24px))}
+  .dm-tools{top:auto;bottom:calc(46% + 28px);right:16px}
+  .dm-stage.list-closed .dm-tools{bottom:16px}
+  .dm-legend{display:none}
+}
+@media(prefers-reduced-motion:reduce){.bdn-dot.pulse::after{animation:none}.dm-right,.dm-tools{transition:none}}
 </style>
 @endpush
 
 @section('content')
 @php
-    $cAwas    = $statusHariIni['AWAS'] ?? 0;
-    $cSiaga   = $statusHariIni['SIAGA'] ?? 0;
-    $cWaspada = $statusHariIni['WASPADA'] ?? 0;
-    $cNormal  = $statusHariIni['NORMAL'] ?? 0;
-    $cBelum   = $statusHariIni['BELUM'] ?? 0;
+    $cAwas    = (int) ($statusHariIni['AWAS'] ?? 0);
+    $cSiaga   = (int) ($statusHariIni['SIAGA'] ?? 0);
+    $cWaspada = (int) ($statusHariIni['WASPADA'] ?? 0);
+    $cNormal  = (int) ($statusHariIni['NORMAL'] ?? 0);
+    $cBelum   = (int) ($statusHariIni['BELUM'] ?? 0);
+    $sumStatus = max(1, $cAwas + $cSiaga + $cWaspada + $cNormal + $cBelum);
+    $pct = fn ($n) => round($n / $sumStatus * 100);
 @endphp
 
-<div id="dashboardRoot" class="w-full max-w-none space-y-5">
+<div id="dashboardRoot">
+    <div class="dm-stage" id="mapStage">
+        <div id="map" data-markers='{{ json_encode($markers, JSON_HEX_APOS | JSON_HEX_QUOT) }}' aria-label="Peta sebaran bendungan"></div>
 
-    {{-- Ringkasan --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="db-in db-card flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm" style="animation-delay:.04s">
-            <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Bendungan</p>
-                <p class="mt-0.5 text-2xl font-extrabold leading-tight tabular-nums text-sky-700" data-count="{{ (int) $totalBendungan }}">0</p>
-            </div>
-            <div class="db-badge-float flex h-11 w-11 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-xs font-extrabold text-sky-700">BDN</div>
-        </div>
-
-        <div class="db-in db-card flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm" style="animation-delay:.1s">
-            <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Admin Bendungan</p>
-                <p class="mt-0.5 text-2xl font-extrabold leading-tight tabular-nums text-emerald-600" data-count="{{ (int) $totalAdmin }}">0</p>
-            </div>
-            <div class="db-badge-float flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-extrabold text-emerald-700" style="animation-delay:.4s">ADM</div>
-        </div>
-
-        <div class="db-in db-card flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm" style="animation-delay:.16s">
-            <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Laporan Masuk Hari Ini</p>
-                <p class="mt-0.5 text-2xl font-extrabold leading-tight tabular-nums text-indigo-600" data-count="{{ (int) $totalLaporanHariIni }}">0</p>
-            </div>
-            <div class="db-badge-float flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 text-xs font-extrabold text-indigo-700" style="animation-delay:.8s">{{ now()->format('d/m') }}</div>
-        </div>
-    </div>
-
-    {{-- Peta + panel --}}
-    <div class="grid gap-4 xl:grid-cols-12">
-
-        {{-- Peta --}}
-        <div class="db-in db-card overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm xl:col-span-8" style="animation-delay:.22s">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-3.5">
-                <div>
-                    <h2 class="text-sm font-bold text-slate-800">Peta Sebaran Lokasi Bendungan (Citra Satelit)</h2>
-                    <p class="text-[11px] text-slate-500">Kondisi terkini per {{ now()->translatedFormat('d F Y') }}</p>
+        <div class="dm-left" id="leftPanel">
+            <header class="glass dm-title">
+                <h1>Pantauan Bendungan</h1>
+                <p>Kondisi per {{ now()->locale('id')->translatedFormat('l, d F Y') }}</p>
+                <div class="dm-stats">
+                    <div class="dm-stat"><b data-count="{{ (int) $totalBendungan }}">0</b><span>Bendungan</span></div>
+                    <div class="dm-stat"><b data-count="{{ (int) $totalAdmin }}">0</b><span>Admin</span></div>
+                    <div class="dm-stat"><b data-count="{{ (int) $totalLaporanHariIni }}">0</b><span>Laporan hari ini</span></div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" id="resetMapBtn"
-                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700">
-                        Reset Tampilan
-                    </button>
-                    <span class="hidden rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500 sm:inline-block">Klik titik untuk detail</span>
-                </div>
-            </div>
+            </header>
 
-            <div class="relative">
-                <div id="map" class="z-0 h-[620px] w-full" data-markers='{{ json_encode($markers, JSON_HEX_APOS | JSON_HEX_QUOT) }}'></div>
-
-                {{-- Legenda --}}
-                <div class="absolute bottom-3 left-3 z-[500] rounded-xl bg-white/95 px-3.5 py-2.5 text-[11px] shadow-lg backdrop-blur-sm ring-1 ring-slate-200">
-                    <div class="mb-1.5 font-bold uppercase tracking-wider text-slate-500">Status Elevasi MA</div>
-                    <div class="space-y-1.5">
-                        <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full border border-slate-400 bg-white"></span> Aman</div>
-                        <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-green-500"></span> Waspada</div>
-                        <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-yellow-400"></span> Siaga</div>
-                        <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-red-600"></span> Awas</div>
-                        <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-slate-400"></span> Belum ada laporan</div>
-                    </div>
-                </div>
+            <div class="glass dm-filters" role="group" aria-label="Saring menurut status hari ini">
+                <h2>Status hari ini</h2>
+                <button type="button" class="dm-filter" data-filter="AWAS" aria-pressed="false" style="--c:#ef4444;--soft:#fee2e2">
+                    <span class="dot"></span><small>Awas</small><b data-count="{{ $cAwas }}">0</b><span class="dm-bar"><i style="--w:{{ $pct($cAwas) }}%"></i></span>
+                </button>
+                <button type="button" class="dm-filter" data-filter="SIAGA" aria-pressed="false" style="--c:#eab308;--soft:#fef9c3">
+                    <span class="dot"></span><small>Siaga</small><b data-count="{{ $cSiaga }}">0</b><span class="dm-bar"><i style="--w:{{ $pct($cSiaga) }}%"></i></span>
+                </button>
+                <button type="button" class="dm-filter" data-filter="WASPADA" aria-pressed="false" style="--c:#22c55e;--soft:#dcfce7">
+                    <span class="dot"></span><small>Waspada</small><b data-count="{{ $cWaspada }}">0</b><span class="dm-bar"><i style="--w:{{ $pct($cWaspada) }}%"></i></span>
+                </button>
+                <button type="button" class="dm-filter" data-filter="NORMAL" aria-pressed="false" style="--c:#38bdf8;--soft:#e0f2fe">
+                    <span class="dot"></span><small>Aman</small><b data-count="{{ $cNormal }}">0</b><span class="dm-bar"><i style="--w:{{ $pct($cNormal) }}%"></i></span>
+                </button>
+                <button type="button" class="dm-filter" data-filter="BELUM" aria-pressed="false" style="--c:#94a3b8;--soft:#f1f5f9">
+                    <span class="dot"></span><small>Belum melapor</small><b data-count="{{ $cBelum }}">0</b><span class="dm-bar"><i style="--w:{{ $pct($cBelum) }}%"></i></span>
+                </button>
             </div>
         </div>
 
-        {{-- Panel kanan --}}
-        <div class="flex flex-col gap-4 xl:col-span-4">
-            <div class="db-in db-card rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm" style="animation-delay:.28s">
-                <div class="mb-3 flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-slate-800">Status Hari Ini</h3>
-                    <span class="text-[11px] font-medium text-slate-500">{{ now()->format('d/m/Y') }}</span>
-                </div>
-                <div class="grid grid-cols-4 gap-2 text-center">
-                    <div class="rounded-xl bg-red-600 px-1 py-2.5 text-white transition hover:scale-[1.03]">
-                        <div class="text-xl font-black leading-none tabular-nums" data-count="{{ (int) $cAwas }}">0</div>
-                        <div class="mt-1 text-[10px] font-extrabold uppercase tracking-wide">Awas</div>
-                    </div>
-                    <div class="rounded-xl bg-yellow-400 px-1 py-2.5 text-yellow-950 transition hover:scale-[1.03]">
-                        <div class="text-xl font-black leading-none tabular-nums" data-count="{{ (int) $cSiaga }}">0</div>
-                        <div class="mt-1 text-[10px] font-extrabold uppercase tracking-wide">Siaga</div>
-                    </div>
-                    <div class="rounded-xl bg-green-500 px-1 py-2.5 text-white transition hover:scale-[1.03]">
-                        <div class="text-xl font-black leading-none tabular-nums" data-count="{{ (int) $cWaspada }}">0</div>
-                        <div class="mt-1 text-[10px] font-extrabold uppercase tracking-wide">Waspada</div>
-                    </div>
-                    <div class="rounded-xl border border-slate-300 bg-white px-1 py-2.5 text-slate-700 transition hover:scale-[1.03]">
-                        <div class="text-xl font-black leading-none tabular-nums" data-count="{{ (int) $cNormal }}">0</div>
-                        <div class="mt-1 text-[10px] font-extrabold uppercase tracking-wide">Aman</div>
-                    </div>
-                </div>
-                @if($cBelum > 0)
-                    <p class="mt-2.5 text-[11px] text-slate-500">{{ $cBelum }} bendungan belum melapor hari ini.</p>
-                @endif
-            </div>
+        <div class="dm-tools" id="tools">
+            <button type="button" id="listToggleBtn" class="dm-btn" aria-expanded="true" aria-controls="listPanel">
+                <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Daftar</span>
+            </button>
+            <button type="button" id="resetMapBtn" class="dm-btn">
+                <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg><span>Reset</span>
+            </button>
+            <button type="button" id="fsBtn" class="dm-btn">
+                <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span id="fsLabel">Layar penuh</span>
+            </button>
+        </div>
 
-            <div class="db-in db-card flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200/80 bg-white shadow-sm" style="animation-delay:.34s">
-                <div class="flex items-center justify-between border-b border-slate-200/80 px-4 py-3.5">
-                    <h3 class="text-sm font-bold text-slate-800">Daftar Bendungan</h3>
-                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{{ count($markers) }}</span>
-                </div>
-                <ul id="damList" class="max-h-[470px] divide-y divide-slate-100 overflow-y-auto text-sm"></ul>
-            </div>
+        <aside class="glass dm-right" id="listPanel">
+            <div class="dm-head"><h2>Daftar Bendungan</h2><p id="damCount">{{ count($markers) }} bendungan</p></div>
+            <input type="search" id="damSearch" class="dm-search" placeholder="Cari nama bendungan" aria-label="Cari nama bendungan">
+            <ul id="damList"></ul>
+            <div id="damEmpty" class="dm-empty" hidden>Tidak ada bendungan yang cocok. Ubah pencarian atau tekan Reset.</div>
+        </aside>
+
+        <div class="glass dm-legend" id="legend">
+            <span style="--c:#fff">Aman</span><span style="--c:#22c55e">Waspada</span><span style="--c:#facc15">Siaga</span><span style="--c:#dc2626">Awas</span><span style="--c:#94a3b8">Belum ada laporan</span>
         </div>
     </div>
 </div>
@@ -191,89 +167,65 @@
 <script>
 (function () {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     const STATUS = {
-        AWAS:    { color: '#dc2626', text: '#ffffff', label: 'AWAS',    rank: 0, glyph: '!', pulse: true,  badge: 'background:#fee2e2;color:#b91c1c' },
-        SIAGA:   { color: '#facc15', text: '#713f12', label: 'SIAGA',   rank: 1, glyph: '!', pulse: true,  badge: 'background:#fef9c3;color:#854d0e' },
-        WASPADA: { color: '#22c55e', text: '#ffffff', label: 'WASPADA', rank: 2, glyph: '!', pulse: false, badge: 'background:#dcfce7;color:#15803d' },
-        NORMAL:  { color: '#ffffff', text: '#475569', label: 'AMAN',    rank: 3, glyph: '',  pulse: false, badge: 'background:#f1f5f9;color:#334155' },
-        NONE:    { color: '#94a3b8', text: '#ffffff', label: 'BELUM ADA LAPORAN', rank: 4, glyph: '?', pulse: false, badge: 'background:#f1f5f9;color:#64748b' }
+        AWAS:    { color: '#dc2626', text: '#fff', label: 'Awas', rank: 0, glyph: '!', pulse: true, badge: 'background:#fee2e2;color:#b91c1c', soft: '#fee2e2', fg: '#b91c1c' },
+        SIAGA:   { color: '#facc15', text: '#713f12', label: 'Siaga', rank: 1, glyph: '!', pulse: true, badge: 'background:#fef9c3;color:#854d0e', soft: '#fef9c3', fg: '#854d0e' },
+        WASPADA: { color: '#22c55e', text: '#fff', label: 'Waspada', rank: 2, glyph: '!', pulse: false, badge: 'background:#dcfce7;color:#15803d', soft: '#dcfce7', fg: '#15803d' },
+        NORMAL:  { color: '#fff', text: '#475569', label: 'Aman', rank: 3, glyph: '', pulse: false, badge: 'background:#e0f2fe;color:#0369a1', soft: '#e0f2fe', fg: '#0369a1' },
+        NONE:    { color: '#94a3b8', text: '#fff', label: 'Belum ada laporan', rank: 4, glyph: '?', pulse: false, badge: 'background:#f1f5f9;color:#64748b', soft: '#f1f5f9', fg: '#64748b' }
     };
     const st = function (s) { return STATUS[s] || STATUS.NONE; };
-
     const esc = function (v) {
         const d = document.createElement('div');
         d.textContent = v !== null && v !== undefined ? v : '';
         return d.innerHTML;
     };
     const fmt = function (v, dec) {
-        const d = typeof dec === 'number' ? dec : 0;
         if (v === null || v === undefined || v === '') return '-';
-        return Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+        return Number(v).toLocaleString('id-ID', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
     };
     const badge = function (s) {
-        return '<span style="display:inline-block;padding:1px 8px;border-radius:6px;font:700 11px/18px sans-serif;' + st(s).badge + '">' + st(s).label + '</span>';
+        return '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font:700 11px/16px Inter,sans-serif;white-space:nowrap;' + st(s).badge + '">' + st(s).label + '</span>';
     };
 
-    function animateCount(el) {
-        const target = parseInt(el.dataset.count || '0', 10);
-        if (isNaN(target)) return;
-        if (reduceMotion) {
-            el.textContent = target.toLocaleString('id-ID');
-            return;
-        }
-        const dur = 750;
+    document.querySelectorAll('[data-count]').forEach(function (el) {
+        const target = parseInt(el.dataset.count || '0', 10) || 0;
+        if (reduceMotion) { el.textContent = target.toLocaleString('id-ID'); return; }
         const t0 = performance.now();
-        function step(now) {
-            const p = Math.min((now - t0) / dur, 1);
-            const eased = 1 - Math.pow(1 - p, 3);
-            el.textContent = Math.round(target * eased).toLocaleString('id-ID');
+        requestAnimationFrame(function step(now) {
+            const p = Math.max(0, Math.min((now - t0) / 750, 1));
+            el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString('id-ID');
             if (p < 1) requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-    }
-
-    document.querySelectorAll('[data-count]').forEach(animateCount);
+        });
+    });
 
     function pinIcon(status) {
         const s = st(status);
-        const ring = status === 'NORMAL' ? 'border-color:#64748b;' : '';
+        const ring = status === 'NORMAL' ? 'border-color:#38bdf8;' : '';
         return L.divIcon({
             className: 'bdn-pin',
             html: '<div class="bdn-dot ' + (s.pulse ? 'pulse' : '') + '" style="background:' + s.color + ';color:' + s.text + ';' + ring + '">' + s.glyph + '</div>',
-            iconSize: [30, 30],
-            iconAnchor: [15, 15],
-            popupAnchor: [0, -16]
+            iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -18]
         });
     }
 
     function popupHtml(item) {
+        const row = function (label, value) {
+            return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid #f1f5f9"><span style="color:#64748b">' + label + '</span>' + value + '</div>';
+        };
         const catatan = !item.is_today && item.last_report_info
-            ? '<div style="margin-top:6px;font-size:11px;color:#b45309">Belum ada laporan hari ini. Laporan terakhir: ' + esc(item.last_report_info) + '.</div>'
+            ? '<div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#fff7ed;font-size:12px;color:#b45309">Belum ada laporan hari ini. Laporan terakhir: ' + esc(item.last_report_info) + '.</div>'
             : '';
-
-        return '<div style="min-width:215px;font-family:sans-serif">' +
-            '<div style="font-weight:700;font-size:14px;color:#0f172a">' + esc(item.nama) + '</div>' +
-            '<div style="font-size:11px;color:#64748b;margin-top:2px">' + esc(item.alamat) + '</div>' +
-            '<div style="font-size:12px;color:#334155;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0">' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
-                    '<span>Status:</span>' + badge(item.status) +
-                '</div>' +
-                '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px">' +
-                    '<span>Elevasi MA:</span><strong>' + fmt(item.elevasi_ma_terkini, 2) + ' mdpl</strong>' +
-                '</div>' +
-                '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px">' +
-                    '<span>Volume:</span><strong>' + fmt(item.volume_terkini) + ' m³</strong>' +
-                '</div>' +
-                '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px">' +
-                    '<span>Laporan:</span><span>' + esc(item.tanggal || '-') + '</span>' +
-                '</div>' +
-                catatan +
-            '</div>' +
-            '<a href="' + esc(item.detail_url) + '" ' +
-            'style="display:block;margin-top:10px;padding:7px 10px;border-radius:8px;background:#0284c7;color:#ffffff;text-align:center;font:600 12px sans-serif;text-decoration:none">' +
-                'Detail Statistik' +
-            '</a>' +
+        return '<div style="min-width:240px;font-family:Inter,sans-serif">' +
+            '<div style="font-weight:700;font-size:16px;color:#0f172a;letter-spacing:-.01em">' + esc(item.nama) + '</div>' +
+            '<div style="font-size:12px;color:#64748b;margin:2px 0 10px">' + esc(item.alamat) + '</div>' +
+            '<div style="font-size:13px;color:#0f172a">' +
+                row('Status', badge(item.status)) +
+                row('Elevasi MA', '<strong>' + fmt(item.elevasi_ma_terkini, 2) + ' mdpl</strong>') +
+                row('Volume', '<strong>' + fmt(item.volume_terkini) + ' m³</strong>') +
+                row('Laporan', '<span>' + esc(item.tanggal || '-') + '</span>') +
+            '</div>' + catatan +
+            '<a href="' + esc(item.detail_url) + '" style="display:block;margin-top:14px;padding:11px;border-radius:12px;background:#2563eb;color:#fff;text-align:center;font:600 13px Inter,sans-serif;text-decoration:none">Lihat statistik</a>' +
         '</div>';
     }
 
@@ -281,97 +233,153 @@
     if (!mapEl || typeof L === 'undefined') return;
 
     let markersData = [];
-    try {
-        markersData = JSON.parse(mapEl.dataset.markers || '[]');
-    } catch (e) {
-        markersData = [];
-    }
+    try { markersData = JSON.parse(mapEl.dataset.markers || '[]'); } catch (e) { markersData = []; }
 
-    const map = L.map('map').setView([-6.98, 108.55], 10);
-
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    const map = L.map('map', { zoomControl: false, maxZoom: 20 }).setView([-6.98, 108.55], 10);
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
+    // Gambar asli Esri diminta sampai zoom 17 (maxNativeZoom). Zoom 18-20 tetap bisa
+    // dipakai: gambar zoom 17 diperbesar, jadi agak buram tapi tidak abu-abu.
+    // Kalau di lokasi Anda abu-abu sebelum zoom 17, turunkan maxNativeZoom (mis. 16).
+    const satelit = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
-        maxZoom: 19
-    }).addTo(map);
+        maxNativeZoom: 17,
+        maxZoom: 20
+    });
+    satelit.addTo(map);
 
+    // Panel di atas peta tidak boleh ikut menggeser/zoom peta
+    ['leftPanel', 'tools', 'listPanel', 'legend'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+    });
+
+    const stage = document.getElementById('mapStage');
     const bounds = [];
     const layers = {};
     const listItems = {};
-
+    const clearSelected = function () {
+        Object.keys(listItems).forEach(function (k) { listItems[k].classList.remove('is-selected'); });
+    };
+    // Sisakan ruang untuk panel kiri/kanan saat menyesuaikan tampilan
     function fitAllMarkers() {
-        if (bounds.length > 0) {
-            map.fitBounds(bounds, { padding: [50, 50], maxZoom: 13 });
-        }
+        if (bounds.length === 0) return;
+        const wide = stage.clientWidth > 900;
+        const right = wide && !stage.classList.contains('list-closed') ? 380 : 40;
+        map.fitBounds(bounds, { paddingTopLeft: [wide ? 340 : 40, wide ? 40 : 150], paddingBottomRight: [right, 60], maxZoom: 13 });
     }
 
     markersData.forEach(function (item) {
         if (!item.latitude || !item.longitude) return;
-        const m = L.marker([item.latitude, item.longitude], { icon: pinIcon(item.status) })
-            .addTo(map)
-            .bindPopup(popupHtml(item));
-
+        const m = L.marker([item.latitude, item.longitude], { icon: pinIcon(item.status) }).addTo(map).bindPopup(popupHtml(item), { autoPanPaddingTopLeft: [330, 20], autoPanPaddingBottomRight: [20, 20] });
         m.on('click', function () {
-            Object.keys(listItems).forEach(function (k) {
-                listItems[k].classList.remove('is-selected');
-            });
+            clearSelected();
             if (listItems[item.id]) {
                 listItems[item.id].classList.add('is-selected');
                 listItems[item.id].scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
             }
         });
-
         layers[item.id] = m;
         bounds.push([item.latitude, item.longitude]);
     });
-
     fitAllMarkers();
 
     const resetBtn = document.getElementById('resetMapBtn');
-    if (resetBtn) {
-        resetBtn.addEventListener('click', function () {
-            Object.keys(listItems).forEach(function (k) {
-                listItems[k].classList.remove('is-selected');
-            });
-            map.closePopup();
-            fitAllMarkers();
-        });
-    }
-
     const list = document.getElementById('damList');
-    if (list) {
-        const sorted = markersData.slice().sort(function (a, b) {
-            return st(a.status).rank - st(b.status).rank || String(a.nama || '').localeCompare(String(b.nama || ''));
+    const search = document.getElementById('damSearch');
+    const filters = document.querySelectorAll('[data-filter]');
+    let active = null;
+
+    const sorted = markersData.slice().sort(function (a, b) {
+        return st(a.status).rank - st(b.status).rank || String(a.nama || '').localeCompare(String(b.nama || ''));
+    });
+
+    sorted.forEach(function (item) {
+        const s = st(item.status);
+        const li = document.createElement('li');
+        li.className = 'dm-item';
+        li.tabIndex = 0;
+        const initial = esc(String(item.nama || '?').trim().charAt(0).toUpperCase());
+        li.innerHTML =
+            '<span class="dm-avatar" style="background:' + s.soft + ';color:' + s.fg + '">' + initial + '</span>' +
+            '<div style="flex:1;min-width:0">' +
+                '<div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(item.nama) + '</div>' +
+                '<div style="font-size:12px;color:#64748b;margin-top:2px">MA ' + fmt(item.elevasi_ma_terkini, 2) + ' mdpl</div>' +
+            '</div>' + badge(item.status);
+        listItems[item.id] = li;
+
+        function open() {
+            const m = layers[item.id];
+            if (!m) return;
+            clearSelected();
+            li.classList.add('is-selected');
+            map.flyTo(m.getLatLng(), 13, { duration: reduceMotion ? 0 : 0.8 });
+            m.openPopup();
+        }
+        li.addEventListener('click', open);
+        li.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(); });
+        list.appendChild(li);
+    });
+
+    function applyFilter() {
+        const q = search.value.trim().toLowerCase();
+        let shown = 0;
+        sorted.forEach(function (item) {
+            const statusOk = !active || (active === 'BELUM' ? !item.is_today : item.is_today && item.status === active);
+            const ok = statusOk && String(item.nama || '').toLowerCase().includes(q);
+            listItems[item.id].hidden = !ok;
+            if (ok) shown++;
+            const m = layers[item.id];
+            if (m) { if (ok) m.addTo(map); else map.removeLayer(m); }
         });
+        document.getElementById('damCount').textContent = shown + ' bendungan';
+        document.getElementById('damEmpty').hidden = shown > 0;
+        filters.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.filter === active); });
+    }
 
-        sorted.forEach(function (item, idx) {
-            const s = st(item.status);
-            const li = document.createElement('li');
-            li.className = 'db-in db-dam-item flex cursor-pointer items-center gap-3 px-4 py-3';
-            li.style.animationDelay = Math.min(0.36 + idx * 0.04, 0.7) + 's';
-            li.innerHTML =
-                '<span style="width:12px;height:12px;border-radius:9999px;flex:none;background:' + s.color + ';border:1.5px solid ' + (item.status === 'NORMAL' ? '#64748b' : s.color) + '"></span>' +
-                '<div class="min-w-0 flex-1">' +
-                    '<div class="truncate font-semibold text-slate-800">' + esc(item.nama) + '</div>' +
-                    '<div class="text-[11px] text-slate-500">MA ' + fmt(item.elevasi_ma_terkini, 2) + ' mdpl</div>' +
-                '</div>' +
-                badge(item.status);
+    filters.forEach(function (b) {
+        b.addEventListener('click', function () {
+            active = active === b.dataset.filter ? null : b.dataset.filter;
+            applyFilter();
+        });
+    });
+    search.addEventListener('input', applyFilter);
 
-            listItems[item.id] = li;
+    if (resetBtn) resetBtn.addEventListener('click', function () {
+        clearSelected();
+        map.closePopup();
+        active = null;
+        search.value = '';
+        applyFilter();
+        fitAllMarkers();
+    });
 
-            li.addEventListener('click', function () {
-                const m = layers[item.id];
-                if (!m) return;
-                Object.keys(listItems).forEach(function (k) {
-                    listItems[k].classList.remove('is-selected');
-                });
-                li.classList.add('is-selected');
-                map.flyTo(m.getLatLng(), 13, { duration: reduceMotion ? 0 : 0.8 });
-                m.openPopup();
-            });
+    // Buka/tutup daftar bendungan (di layar kecil tertutup secara bawaan)
+    const listBtn = document.getElementById('listToggleBtn');
+    function setList(open) {
+        stage.classList.toggle('list-closed', !open);
+        listBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    if (window.innerWidth <= 900) setList(false);
+    listBtn.addEventListener('click', function () {
+        setList(stage.classList.contains('list-closed'));
+    });
 
-            list.appendChild(li);
+    // Layar penuh sungguhan (Fullscreen API)
+    const fsBtn = document.getElementById('fsBtn');
+    const fsLabel = document.getElementById('fsLabel');
+    if (!stage.requestFullscreen) {
+        fsBtn.hidden = true;
+    } else {
+        fsBtn.addEventListener('click', function () {
+            if (document.fullscreenElement) document.exitFullscreen();
+            else stage.requestFullscreen();
+        });
+        document.addEventListener('fullscreenchange', function () {
+            fsLabel.textContent = document.fullscreenElement ? 'Keluar layar penuh' : 'Layar penuh';
+            setTimeout(function () { map.invalidateSize(); }, 150);
         });
     }
+    window.addEventListener('resize', function () { map.invalidateSize(); });
 })();
 </script>
 @endpush
