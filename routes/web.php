@@ -16,6 +16,7 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login.form');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
+
 // Menu Superadmin
 Route::middleware(['auth', 'role:superadmin'])
     ->prefix('superadmin')
@@ -41,4 +42,6 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/laporan/cetak', [AdminLaporanController::class, 'cetak'])->name('laporan.cetak');
         Route::put('/laporan/{monev}', [AdminLaporanController::class, 'update'])->name('laporan.update');
         Route::delete('/laporan/{monev}', [AdminLaporanController::class, 'destroy'])->name('laporan.destroy');
+
+        Route::get('/laporan/curah-hujan-otomatis', [AdminLaporanController::class, 'curahHujanOtomatis'])->name('laporan.curah-hujan');
     });

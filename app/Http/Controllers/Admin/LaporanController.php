@@ -6,8 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Bendungan;
 use App\Models\Monev;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 class LaporanController extends Controller
 {
@@ -86,6 +90,153 @@ class LaporanController extends Controller
             ->with('success', 'Laporan berhasil dihapus.');
     }
 
+    public function cetak()
+    {
+        $bendungan = $this->getAuthorizedBendungan();
+
+        $laporans = Monev::with('user')
+            ->where('bendungan_id', $bendungan->id)
+            ->orderByDesc('tanggal_laporan')
+            ->orderByDesc('jam_laporan')
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (Monev $item) use ($bendungan) {
+                $item->status_keamanan = $this->resolveStatusKeamanan($bendungan, $item->elevasi_ma_terkini);
+
+                return $item;
+            });
+
+        return view('admin.laporan.cetak', compact('bendungan', 'laporans'));
+    }
+
+    /**
+     * Data pos curah hujan (API) untuk mengisi otomatis form laporan baru.
+     * Pos ditentukan dari bendungan milik akun admin yang login.
+     * Yang diisi otomatis: curah hujan, jam pengamatan, dan suhu.
+     */
+public function curahHujanOtomatis(): JsonResponse
+{
+    $bendungan = $this->getAuthorizedBendungan();
+    $deviceId = $this->resolveDeviceId($bendungan);
+
+    if (! $deviceId) {
+        return response()->json([
+            'ok' => false,
+            'message' => 'Pos curah hujan belum dipetakan untuk bendungan ini. Isi manual.',
+        ]);
+    }
+
+    $cacheKey = 'pos_ch:' . $deviceId;
+    $payload = Cache::get($cacheKey);
+
+    if ($payload === null) {
+        try {
+            $res = Http::timeout(8)
+                ->acceptJson()
+                ->get(rtrim((string) config('pos_curah_hujan.base_url'), '/') . '/' . $deviceId);
+
+            if ($res->successful() && is_array($res->json())) {
+                $payload = $res->json();
+                Cache::put($cacheKey, $payload, now()->addSeconds(60));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    if (! is_array($payload)) {
+        return response()->json([
+            'ok' => false,
+            'message' => 'Data pos curah hujan belum dapat diambil dari API. Isi manual.',
+        ]);
+    }
+
+    $fmt = fn ($v, int $dec) => is_numeric($v)
+        ? str_replace('.', ',', (string) round((float) $v, $dec))
+        : null;
+
+    // ---- Format A: daftar pembacaan (mis. Jatigede): {"response":[...]} ----
+    if (isset($payload['response']) && is_array($payload['response'])) {
+        $rows = array_values(array_filter(
+            $payload['response'],
+            fn ($r) => is_array($r) && ! empty($r['reading_at'])
+        ));
+
+        if (empty($rows)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Data pos curah hujan belum dapat diambil dari API. Isi manual.',
+            ]);
+        }
+
+        // urutkan dari terbaru
+        usort($rows, fn ($a, $b) => strcmp((string) $b['reading_at'], (string) $a['reading_at']));
+
+        $latest = $rows[0];
+        $at = Carbon::parse($latest['reading_at'], 'Asia/Jakarta');
+        $tanggal = $at->toDateString();
+
+        // Jumlahkan curah hujan seluruh pembacaan pada tanggal terbaru
+        $total = 0.0;
+        foreach ($rows as $r) {
+            if (Carbon::parse($r['reading_at'], 'Asia/Jakarta')->toDateString() === $tanggal) {
+                $total += is_numeric($r['rainfall'] ?? null) ? (float) $r['rainfall'] : 0.0;
+            }
+        }
+
+        return response()->json([
+            'ok' => true,
+            'station' => $latest['station'] ?? 'Pos Curah Hujan',
+            'tanggal' => $tanggal,
+            'jam' => $at->format('H:i'),
+            'curah_hujan' => $fmt($total, 2),
+            'suhu' => $fmt($latest['temperature'] ?? $latest['devicetemperature'] ?? null, 1), // Jatigede: null
+        ]);
+    }
+
+    // ---- Format B: objek tunggal (Sedong, Darma, dll.) ----
+    $reading = $payload;
+
+    if (empty($reading['reading_at'])) {
+        return response()->json([
+            'ok' => false,
+            'message' => 'Data pos curah hujan belum dapat diambil dari API. Isi manual.',
+        ]);
+    }
+
+    // ID angka saja => devicetemperature, ID huruf+angka => temperature
+    $keyUtama = ctype_digit($deviceId) ? 'devicetemperature' : 'temperature';
+    $keyCadangan = $keyUtama === 'devicetemperature' ? 'temperature' : 'devicetemperature';
+    $suhuRaw = $reading[$keyUtama] ?? $reading[$keyCadangan] ?? null;
+
+    $at = Carbon::parse($reading['reading_at'], 'Asia/Jakarta');
+
+    return response()->json([
+        'ok' => true,
+        'station' => $reading['station'] ?? 'Pos Curah Hujan',
+        'tanggal' => $at->toDateString(),
+        'jam' => $at->format('H:i'),
+        'curah_hujan' => $fmt($reading['rainfall'] ?? null, 2),
+        'suhu' => $fmt($suhuRaw, 1),
+    ]);
+}
+
+    private function resolveDeviceId(Bendungan $bendungan): ?string
+    {
+        $nama = mb_strtolower((string) $bendungan->nama);
+
+        foreach (config('pos_curah_hujan.pos', []) as $pos) {
+            foreach ($pos['match'] ?? [] as $kw) {
+                $kw = mb_strtolower(trim((string) $kw));
+                if ($kw !== '' && str_contains($nama, $kw)) {
+                    return (string) $pos['device'];
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function getAuthorizedBendungan(): Bendungan
     {
         /** @var User|null $user */
@@ -132,10 +283,6 @@ class LaporanController extends Controller
             ->all();
     }
 
-    /**
-     * Nilai $elevasiRaw sudah berformat angka standar (titik desimal),
-     * baik dari $validated maupun dari database.
-     */
     private function resolveStatusKeamanan(Bendungan $bendungan, mixed $elevasiRaw): string
     {
         $config = config('bendungan_status');
@@ -204,25 +351,6 @@ class LaporanController extends Controller
         $v = str_replace('.', '', $v);
 
         return str_replace(',', '.', $v);
-    }
-
-    public function cetak()
-    {
-        $bendungan = $this->getAuthorizedBendungan();
-
-        $laporans = Monev::with('user')
-            ->where('bendungan_id', $bendungan->id)
-            ->orderByDesc('tanggal_laporan')
-            ->orderByDesc('jam_laporan')
-            ->orderByDesc('id')
-            ->get()
-            ->map(function (Monev $item) use ($bendungan) {
-                $item->status_keamanan = $this->resolveStatusKeamanan($bendungan, $item->elevasi_ma_terkini);
-
-                return $item;
-            });
-
-        return view('admin.laporan.cetak', compact('bendungan', 'laporans'));
     }
 
     private function validateLaporan(Request $request): array

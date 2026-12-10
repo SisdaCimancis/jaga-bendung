@@ -93,7 +93,8 @@
      data-waspada="{{ $waspadaBat }}"
      data-siaga="{{ $siagaBat }}"
      data-awas="{{ $awasBat }}"
-     data-normal="{{ $normalLabel }}">
+     data-normal="{{ $normalLabel }}"
+     @if(!$laporan) data-auto-ch="1" data-ch-url="{{ route('admin.laporan.curah-hujan') }}" @endif>
 
     {{-- 1. WAKTU PENGAMATAN --}}
     <section class="wf-section">
@@ -190,6 +191,9 @@
                 </label>
             @endforeach
         </div>
+        @if(!$laporan)
+            <div class="js-ch-info" style="padding:0 16px 14px;font-size:12px;color:#3f5f78"></div>
+        @endif
     </section>
 
     {{-- 4. IRIGASI & BATAS STATUS ELEVASI --}}
@@ -300,5 +304,78 @@
     document.addEventListener('change', function (e) {
         prosesInput(e.target);
     }, true);
+})();
+</script>
+
+{{-- Isi otomatis curah hujan, jam pengamatan, dan suhu dari API pos (hanya form laporan baru) --}}
+<script>
+(function () {
+    if (window.__wadukAutoCh) return;
+    window.__wadukAutoCh = true;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.js-waduk-form-scope[data-auto-ch="1"]').forEach(function (scope) {
+            var url   = scope.dataset.chUrl;
+            var tgl   = scope.querySelector('[name="tanggal_laporan"]');
+            var info  = scope.querySelector('.js-ch-info');
+            // nama field form => kunci di respons JSON
+            var names = { curah_hujan: 'curah_hujan', jam_pengamatan_ch: 'jam', suhu: 'suhu' };
+            var data  = null;
+
+            function field(n) { return scope.querySelector('[name="' + n + '"]'); }
+            function say(msg, ok) {
+                if (!info) return;
+                info.textContent = msg || '';
+                info.style.color = ok ? '#15803d' : '#b45309';
+            }
+
+            // Jika diubah manual, tanda "otomatis" dilepas sehingga tidak ditimpa lagi
+            Object.keys(names).forEach(function (n) {
+                var el = field(n);
+                if (el) {
+                    el.addEventListener('input', function () { delete el.dataset.auto; });
+                    el.addEventListener('change', function () { delete el.dataset.auto; });
+                }
+            });
+
+            function apply() {
+                if (!data) return;
+                if (!data.ok) { say(data.message, false); return; }
+
+                if (tgl && tgl.value === data.tanggal) {
+                    Object.keys(names).forEach(function (n) {
+                        var el = field(n), v = data[names[n]];
+                        if (!el || v === null || v === undefined) return;
+                        // isi hanya jika kosong, atau sebelumnya memang hasil otomatis
+                        if (el.value === '' || el.dataset.auto === '1') {
+                            el.value = v;
+                            el.dataset.auto = '1';
+                        }
+                    });
+                    say('Curah hujan, jam pengamatan (' + data.jam + ' WIB), dan suhu terisi otomatis dari ' + data.station + '. Masih bisa diubah.', true);
+                } else {
+                    // tanggal bukan hari pembacaan: kosongkan isian otomatis
+                    Object.keys(names).forEach(function (n) {
+                        var el = field(n);
+                        if (el && el.dataset.auto === '1') { el.value = ''; delete el.dataset.auto; }
+                    });
+                    say('Isi otomatis hanya untuk tanggal pembacaan terakhir API (' + data.tanggal + ').', false);
+                }
+            }
+
+            fetch(url, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (d) { data = d; apply(); })
+                .catch(function () {
+                    data = { ok: false, message: 'Gagal menghubungi API curah hujan. Isi manual.' };
+                    apply();
+                });
+
+            if (tgl) tgl.addEventListener('change', apply);
+        });
+    });
 })();
 </script>
