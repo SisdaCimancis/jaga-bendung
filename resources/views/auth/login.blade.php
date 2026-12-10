@@ -214,6 +214,10 @@
             }
 
             function popupHtml(item) {
+                const catatan = !item.is_today && item.last_report_info
+                    ? '<div style="margin-top:6px;font-size:10px;color:#b45309">Belum ada laporan hari ini. Terakhir: ' + esc(item.last_report_info) + '.</div>'
+                    : '';
+
                 return '<div style="min-width:195px;font-family:sans-serif">' +
                     '<div style="font-weight:700;font-size:13px;color:#0f172a">' + esc(item.nama) + '</div>' +
                     '<div style="font-size:11px;color:#64748b;margin-top:2px">' + esc(item.alamat) + '</div>' +
@@ -227,6 +231,7 @@
                         '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px">' +
                             '<span>Volume:</span><strong>' + fmt(item.volume_terkini) + ' m³</strong>' +
                         '</div>' +
+                        catatan +
                     '</div>' +
                 '</div>';
             }

@@ -62,10 +62,10 @@ class DashboardController extends Controller
         $statusHariIni = ['AWAS' => 0, 'SIAGA' => 0, 'WASPADA' => 0, 'NORMAL' => 0, 'BELUM' => 0];
 
         $markers = $bendungans->map(function ($b) use ($todayStr, &$statusHariIni) {
-            // Laporan terbaru yang tanggalnya <= hari ini (laporan tanggal mendatang diabaikan)
+            // Laporan terbaru yang tanggalnya <= hari ini (sebagai informasi laporan terakhir jika hari ini belum melapor)
             $current = $b->monevs->first(fn ($m) => $this->tgl($m) !== null && $this->tgl($m) <= $todayStr);
 
-            // Laporan hari ini (untuk penghitung)
+            // Laporan khusus hari ini
             $today = ($current && $this->tgl($current) === $todayStr) ? $current : null;
 
             $statusToday = $this->hitungStatus($b, $today);
@@ -81,11 +81,16 @@ class DashboardController extends Controller
                 'alamat'             => $b->alamat,
                 'latitude'           => (float) ($b->latitude ?? -6.95),
                 'longitude'          => (float) ($b->longitude ?? 108.55),
-                'status'             => $this->hitungStatus($b, $current),
+                'status'             => $statusToday,
                 'is_today'           => $today !== null,
-                'tanggal'            => $current ? Carbon::parse($current->tanggal_laporan)->format('d/m/Y') . ' ' . substr((string) $current->jam_laporan, 0, 5) : null,
-                'elevasi_ma_terkini' => $current?->elevasi_ma_terkini,
-                'volume_terkini'     => $current?->volume_terkini,
+                'tanggal'            => $today
+                    ? Carbon::parse($today->tanggal_laporan)->format('d/m/Y') . ' ' . substr((string) $today->jam_laporan, 0, 5)
+                    : null,
+                'elevasi_ma_terkini' => $today?->elevasi_ma_terkini,
+                'volume_terkini'     => $today?->volume_terkini,
+                'last_report_info'   => (!$today && $current)
+                    ? Carbon::parse($current->tanggal_laporan)->format('d/m/Y') . ' ' . substr((string) $current->jam_laporan, 0, 5)
+                    : null,
                 'detail_url'         => route('superadmin.bendungan.statistik', $b->id),
             ];
         })->values();

@@ -248,8 +248,8 @@
     }
 
     function popupHtml(item) {
-        const catatan = item.status && !item.is_today
-            ? '<div style="margin-top:6px;font-size:11px;color:#b45309">Belum ada laporan hari ini, menampilkan laporan terakhir.</div>'
+        const catatan = !item.is_today && item.last_report_info
+            ? '<div style="margin-top:6px;font-size:11px;color:#b45309">Belum ada laporan hari ini. Laporan terakhir: ' + esc(item.last_report_info) + '.</div>'
             : '';
 
         return '<div style="min-width:215px;font-family:sans-serif">' +
