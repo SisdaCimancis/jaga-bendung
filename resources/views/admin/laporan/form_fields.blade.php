@@ -71,89 +71,23 @@
     }
 @endphp
 
+@once
 <style>
-    .waduk-table-wrap {
-        width: 100%;
-        overflow-x: auto;
-        border-radius: 12px;
-        border: 1px solid #cbd5e1;
-        margin-bottom: 1.25rem;
-        background: #ffffff;
-    }
-    .waduk-form-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.88rem;
-    }
-    .waduk-form-table thead th {
-        background-color: #041c32;
-        color: #f5b82e;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        padding: 0.65rem 0.9rem;
-        border-bottom: 3px solid #f5b82e;
-        text-align: left;
-        font-size: 0.8rem;
-    }
-    .waduk-form-table tbody td {
-        padding: 0.55rem 0.75rem;
-        border-bottom: 1px solid #e2e8f0;
-        vertical-align: middle;
-    }
-    .waduk-form-table tbody tr:nth-child(even) {
-        background-color: #f8fafc;
-    }
-    .waduk-label-cell {
-        font-weight: 600;
-        color: #041c32;
-        width: 28%;
-        background-color: rgba(4, 28, 50, 0.025);
-    }
-    .waduk-input-cell {
-        width: 22%;
-    }
-    .waduk-control {
-        width: 100%;
-        box-sizing: border-box;
-        padding: 0.45rem 0.65rem;
-        border: 1px solid #94a3b8;
-        border-radius: 8px;
-        background-color: #ffffff;
-        color: #041c32;
-        font-size: 0.88rem;
-    }
-    .waduk-control:focus {
-        outline: none;
-        border-color: #041c32;
-        box-shadow: 0 0 0 3px rgba(245, 184, 46, 0.35);
-    }
-    .waduk-req {
-        color: #d97706;
-        font-weight: 700;
-    }
-    .waduk-status-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        padding: 0.65rem 0.9rem;
-        background-color: #f8fafc;
-        border-top: 1px solid #e2e8f0;
-        font-size: 0.8rem;
-        color: #041c32;
-    }
-    .waduk-status-pill {
-        display: inline-block;
-        padding: 0.2rem 0.65rem;
-        border-radius: 999px;
-        font-weight: 800;
-        font-size: 0.75rem;
-        background-color: #041c32;
-        color: #f5b82e;
-    }
+    .wf-section{border:1px solid #d6e6f2;border-radius:16px;background:#fff;margin-bottom:16px;overflow:hidden}
+    .wf-title{padding:12px 16px;background:#eef7fe;border-bottom:1px solid #d6e6f2;color:#0f2f4a;font-size:14px;font-weight:800}
+    .wf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding:16px}
+    .wf-field{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;color:#3f5f78;font-size:12px;font-weight:600}
+    .wf-input{width:100%;height:42px;box-sizing:border-box;padding:0 12px;border:1.5px solid #d6e6f2;border-radius:10px;background:#f7fbff;color:#0f2f4a;font-size:14px;font-weight:500}
+    .wf-input:focus{outline:none;border-color:#0a74c9;background:#fff;box-shadow:0 0 0 3px rgba(10,116,201,.18)}
+    .wf-input::placeholder{color:#9ab0c2}
+    .wf-req{color:#dc2626}
+    .wf-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid #d6e6f2;background:#f7fbff;color:#3f5f78;font-size:12px}
+    .wf-pill{display:inline-block;margin-left:6px;padding:4px 14px;border-radius:99px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:800}
+    .wf-pill[data-status="WASPADA"]{background:#22c55e;border-color:#22c55e;color:#fff}
+    .wf-pill[data-status="SIAGA"]{background:#fde047;border-color:#facc15;color:#422006}
+    .wf-pill[data-status="AWAS"]{background:#dc2626;border-color:#dc2626;color:#fff}
 </style>
+@endonce
 
 <div class="js-waduk-form-scope"
      data-waspada="{{ $waspadaBat }}"
@@ -162,27 +96,19 @@
      data-normal="{{ $normalLabel }}">
 
     {{-- 1. WAKTU PENGAMATAN --}}
-    <div class="waduk-table-wrap">
-        <table class="waduk-form-table">
-            <thead>
-                <tr>
-                    <th colspan="4">1. Waktu Pengamatan</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td class="waduk-label-cell">Tanggal Laporan <span class="waduk-req">*</span></td>
-                    <td class="waduk-input-cell">
-                        <input type="date" name="tanggal_laporan" value="{{ old('tanggal_laporan', $tanggal) }}" class="waduk-control" required>
-                    </td>
-                    <td class="waduk-label-cell">Jam Laporan (WIB) <span class="waduk-req">*</span></td>
-                    <td class="waduk-input-cell">
-                        <input type="time" name="jam_laporan" value="{{ old('jam_laporan', $jam) }}" class="waduk-control" required>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+    <section class="wf-section">
+        <div class="wf-title">1. Waktu Pengamatan</div>
+        <div class="wf-grid">
+            <label class="wf-field">
+                <span>Tanggal Laporan <span class="wf-req">*</span></span>
+                <input type="date" name="tanggal_laporan" value="{{ old('tanggal_laporan', $tanggal) }}" class="wf-input" required>
+            </label>
+            <label class="wf-field">
+                <span>Jam Laporan (WIB) <span class="wf-req">*</span></span>
+                <input type="time" name="jam_laporan" value="{{ old('jam_laporan', $jam) }}" class="wf-input" required>
+            </label>
+        </div>
+    </section>
 
     {{-- 2. ELEVASI, VOLUME & TAMPUNGAN --}}
     @php
@@ -203,53 +129,30 @@
             ['luas_genangan',           'Luas Genangan Terkini (km²)',   '0,0000', false],
         ];
     @endphp
-    <div class="waduk-table-wrap">
-        <table class="waduk-form-table">
-            <thead>
-                <tr>
-                    <th colspan="4">2. Elevasi, Volume &amp; Tampungan (Standar Seragam)</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach(array_chunk($fieldsBagian2, 2) as $pair)
-                    <tr>
-                        @foreach($pair as [$name, $label, $placeholder, $required])
-                            <td class="waduk-label-cell">
-                                {{ $label }}
-                                @if($required) <span class="waduk-req">*</span> @endif
-                            </td>
-                            <td class="waduk-input-cell">
-                                <input
-                                    type="text"
-                                    inputmode="decimal"
-                                    pattern="[0-9]+(,[0-9]+)?"
-                                    placeholder="{{ $placeholder }}"
-                                    name="{{ $name }}"
-                                    value="{{ $val($name) }}"
-                                    class="waduk-control js-koma-input"
-                                    {{ $required ? 'required' : '' }}
-                                >
-                            </td>
-                        @endforeach
-                        @if(count($pair) === 1)
-                            <td colspan="2"></td>
-                        @endif
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-        <div class="waduk-status-bar">
+    <section class="wf-section">
+        <div class="wf-title">2. Elevasi, Volume &amp; Tampungan</div>
+        <div class="wf-grid">
+            @foreach($fieldsBagian2 as [$name, $label, $placeholder, $required])
+                <label class="wf-field">
+                    <span>{{ $label }} @if($required) <span class="wf-req">*</span> @endif</span>
+                    <input type="text" inputmode="decimal" pattern="[0-9]+(,[0-9]+)?" placeholder="{{ $placeholder }}"
+                           name="{{ $name }}" value="{{ $val($name) }}" class="wf-input js-koma-input" {{ $required ? 'required' : '' }}>
+                </label>
+            @endforeach
+        </div>
+        <div class="wf-status">
             <span>
-                Acuan Config ({{ $bendungan->nama ?? 'Default' }}):
+                Acuan ({{ $bendungan->nama ?? 'Default' }}):
                 Waspada &ge; <strong>{{ number_format($waspadaBat, 3, ',', '.') }}</strong> |
                 Siaga &ge; <strong>{{ number_format($siagaBat, 3, ',', '.') }}</strong> |
                 Awas &ge; <strong>{{ number_format($awasBat, 3, ',', '.') }}</strong> mdpl
             </span>
             <span>
-                Status otomatis: <span class="waduk-status-pill js-preview-status">{{ $previewStatus }}</span>
+                Status otomatis:
+                <span class="wf-pill js-preview-status" data-status="{{ $previewStatus }}">{{ $previewStatus }}</span>
             </span>
         </div>
-    </div>
+    </section>
 
     {{-- 3. DEBIT, REMBESAN & CUACA --}}
     @php
@@ -270,52 +173,24 @@
             ['suhu',                   'Suhu (°C)',                             'decimal', '0,0',    null],
         ];
     @endphp
-    <div class="waduk-table-wrap">
-        <table class="waduk-form-table">
-            <thead>
-                <tr>
-                    <th colspan="4">3. Debit (Inflow/Outflow), Rembesan &amp; Cuaca</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach(array_chunk($fieldsBagian3, 2) as $pair)
-                    <tr>
-                        @foreach($pair as [$name, $label, $kind, $placeholder, $extraPlaceholder])
-                            <td class="waduk-label-cell">{{ $label }}</td>
-                            <td class="waduk-input-cell">
-                                @if($kind === 'decimal')
-                                    <input
-                                        type="text"
-                                        inputmode="decimal"
-                                        pattern="[0-9]+(,[0-9]+)?"
-                                        @if($placeholder) placeholder="{{ $placeholder }}" @endif
-                                        name="{{ $name }}"
-                                        value="{{ $val($name) }}"
-                                        class="waduk-control js-koma-input"
-                                    >
-                                @elseif($kind === 'time')
-                                    <input
-                                        type="time"
-                                        name="{{ $name }}"
-                                        value="{{ $name === 'jam_pengamatan_ch' ? $jamCh : $val($name) }}"
-                                        class="waduk-control"
-                                    >
-                                @else
-                                    <input
-                                        type="text"
-                                        @if($extraPlaceholder) placeholder="{{ $extraPlaceholder }}" @endif
-                                        name="{{ $name }}"
-                                        value="{{ $val($name) }}"
-                                        class="waduk-control"
-                                    >
-                                @endif
-                            </td>
-                        @endforeach
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+    <section class="wf-section">
+        <div class="wf-title">3. Debit (Inflow/Outflow), Rembesan &amp; Cuaca</div>
+        <div class="wf-grid">
+            @foreach($fieldsBagian3 as [$name, $label, $kind, $placeholder, $extraPlaceholder])
+                <label class="wf-field">
+                    <span>{{ $label }}</span>
+                    @if($kind === 'decimal')
+                        <input type="text" inputmode="decimal" pattern="[0-9]+(,[0-9]+)?" placeholder="{{ $placeholder }}"
+                               name="{{ $name }}" value="{{ $val($name) }}" class="wf-input js-koma-input">
+                    @elseif($kind === 'time')
+                        <input type="time" name="{{ $name }}" value="{{ $name === 'jam_pengamatan_ch' ? $jamCh : $val($name) }}" class="wf-input">
+                    @else
+                        <input type="text" placeholder="{{ $extraPlaceholder }}" name="{{ $name }}" value="{{ $val($name) }}" class="wf-input">
+                    @endif
+                </label>
+            @endforeach
+        </div>
+    </section>
 
     {{-- 4. IRIGASI & BATAS STATUS ELEVASI --}}
     @php
@@ -328,45 +203,22 @@
             ['batas_awas',            'Batas Awas (mdpl)',            'decimal', '0,000',  null],
         ];
     @endphp
-    <div class="waduk-table-wrap">
-        <table class="waduk-form-table">
-            <thead>
-                <tr>
-                    <th colspan="4">4. Irigasi &amp; Batas Status Elevasi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach(array_chunk($fieldsBagian4, 2) as $pair)
-                    <tr>
-                        @foreach($pair as [$name, $label, $kind, $placeholder, $extraPlaceholder])
-                            <td class="waduk-label-cell">{{ $label }}</td>
-                            <td class="waduk-input-cell">
-                                @if($kind === 'decimal')
-                                    <input
-                                        type="text"
-                                        inputmode="decimal"
-                                        pattern="[0-9]+(,[0-9]+)?"
-                                        @if($placeholder) placeholder="{{ $placeholder }}" @endif
-                                        name="{{ $name }}"
-                                        value="{{ $val($name) }}"
-                                        class="waduk-control js-koma-input"
-                                    >
-                                @else
-                                    <input
-                                        type="text"
-                                        @if($extraPlaceholder) placeholder="{{ $extraPlaceholder }}" @endif
-                                        name="{{ $name }}"
-                                        value="{{ $val($name) }}"
-                                        class="waduk-control"
-                                    >
-                                @endif
-                            </td>
-                        @endforeach
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+    <section class="wf-section">
+        <div class="wf-title">4. Irigasi &amp; Batas Status Elevasi</div>
+        <div class="wf-grid">
+            @foreach($fieldsBagian4 as [$name, $label, $kind, $placeholder, $extraPlaceholder])
+                <label class="wf-field">
+                    <span>{{ $label }}</span>
+                    @if($kind === 'decimal')
+                        <input type="text" inputmode="decimal" pattern="[0-9]+(,[0-9]+)?" placeholder="{{ $placeholder }}"
+                               name="{{ $name }}" value="{{ $val($name) }}" class="wf-input js-koma-input">
+                    @else
+                        <input type="text" placeholder="{{ $extraPlaceholder }}" name="{{ $name }}" value="{{ $val($name) }}" class="wf-input">
+                    @endif
+                </label>
+            @endforeach
+        </div>
+    </section>
 </div>
 
 <script>
@@ -424,6 +276,7 @@
             var badge = scope ? scope.querySelector('.js-preview-status') : document.querySelector('.js-preview-status');
             if (badge) {
                 badge.textContent = hitungStatus(target.value, scope);
+                badge.dataset.status = badge.textContent;
             }
         }
     }
