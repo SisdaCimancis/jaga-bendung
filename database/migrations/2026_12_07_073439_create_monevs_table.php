@@ -35,6 +35,7 @@ return new class extends Migration {
             $table->decimal('q_outflow_irrigation', 12, 4)->nullable();
             $table->decimal('q_outflow_intake_pdam', 12, 4)->nullable();
             $table->decimal('q_outflow_spillway', 12, 4)->nullable();
+            $table->decimal('q_outflow_pww', 12, 4)->nullable();
             $table->decimal('q_outflow_total', 12, 4)->nullable();
             $table->decimal('rembesan_1', 12, 4)->nullable();
             $table->decimal('rembesan_2', 12, 4)->nullable();
@@ -46,14 +47,10 @@ return new class extends Migration {
             $table->string('jam_pengamatan_ch')->nullable();
             $table->decimal('suhu', 6, 2)->nullable();
 
-            // Irigasi & Ambang Status TMA
+            // Irigasi & Status TMA
             $table->string('periode_tanam')->nullable();
             $table->decimal('layanan_irigasi_total', 12, 2)->nullable();
             $table->json('detail_irigasi')->nullable();
-            $table->decimal('batas_normal', 10, 3)->nullable();
-            $table->decimal('batas_waspada', 10, 3)->nullable();
-            $table->decimal('batas_siaga', 10, 3)->nullable();
-            $table->decimal('batas_awas', 10, 3)->nullable();
             $table->string('status_keamanan')->default('NORMAL');
 
             $table->timestamps();
