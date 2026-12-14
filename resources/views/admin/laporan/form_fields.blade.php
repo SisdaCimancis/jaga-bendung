@@ -56,6 +56,7 @@
 
     $activeCfg = $defaultCfg;
     $namaBendunganLower = mb_strtolower((string) ($bendungan->nama ?? ''));
+    $isJatigede = str_contains($namaBendunganLower, 'jatigede');
     if ($namaBendunganLower !== '' && !empty($cfg['profiles']) && is_array($cfg['profiles'])) {
         foreach ($cfg['profiles'] as $prof) {
             foreach ($prof['match'] ?? [] as $kw) {
@@ -192,7 +193,18 @@
             ['q_outflow_irrigation',   'Q-Outflow Irigasi (m³/det)',            'decimal', '0,0000', null,              false, null],
             ['q_outflow_intake_pdam',  'Q-Outflow Intake PDAM (m³/det)',        'decimal', '0,0000', null,              false, null],
             ['q_outflow_spillway',     'Q-Outflow Spillway (m³/det)',           'decimal', '0,0000', null,              false, null],
-            ['q_outflow_total',        'Q-Outflow Jumlah (m³/det)',             'decimal', '0,0000', null,              true,  'Otomatis: Irigasi + PDAM + Spillway'],
+        ];
+        if ($isJatigede) {
+            $fieldsBagian3BeforeRembesan[] = ['q_outflow_pww', 'Q-Outflow PWW (m³/det)', 'decimal', '0,0000', null, false, null];
+        }
+        $fieldsBagian3BeforeRembesan[] = [
+            'q_outflow_total',
+            'Q-Outflow Jumlah (m³/det)',
+            'decimal',
+            '0,0000',
+            null,
+            true,
+            $isJatigede ? 'Otomatis: Irigasi + PDAM + Spillway + PWW' : 'Otomatis: Irigasi + PDAM + Spillway',
         ];
 
         $fieldsBagian3AfterRembesan = [
@@ -413,7 +425,7 @@
         }
 
         if (elQTotal && elQTotal.dataset.manualOverride !== '1') {
-            var qFields = ['q_outflow_irrigation', 'q_outflow_intake_pdam', 'q_outflow_spillway'];
+            var qFields = ['q_outflow_irrigation', 'q_outflow_intake_pdam', 'q_outflow_spillway', 'q_outflow_pww'];
             var qSum = 0;
             var qHasVal = false;
             qFields.forEach(function (fn) {
@@ -655,8 +667,9 @@
                     });
                     say('Curah hujan, jam pengamatan (' + data.jam + ' WIB), dan suhu terisi otomatis dari ' + data.station + '. Masih bisa diubah.', true);
                 } else {
+                    var el;
                     Object.keys(names).forEach(function (n) {
-                        var el = field(n);
+                        el = field(n);
                         if (el && el.dataset.auto === '1') { el.value = ''; delete el.dataset.auto; }
                     });
                     say('Isi otomatis hanya untuk tanggal pembacaan terakhir API (' + data.tanggal + ').', false);

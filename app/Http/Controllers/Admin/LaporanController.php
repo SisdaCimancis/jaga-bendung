@@ -353,7 +353,7 @@ class LaporanController extends Controller
             'volume_efektif', 'volume_efektif_saat_ini', 'tampungan_mati',
             'tampungan_kosong', 'tampungan_lebih', 'luas_genangan_man', 'luas_genangan',
             'q_inflow', 'q_outflow_irrigation', 'q_outflow_intake_pdam',
-            'q_outflow_spillway', 'q_outflow_total', 'rembesan_1', 'rembesan_2',
+            'q_outflow_spillway', 'q_outflow_pww', 'q_outflow_total', 'rembesan_1', 'rembesan_2',
             'rembesan_total', 'kecepatan_angin', 'curah_hujan', 'suhu',
             'layanan_irigasi_total', 'batas_normal', 'batas_waspada',
             'batas_siaga', 'batas_awas',
@@ -403,6 +403,7 @@ class LaporanController extends Controller
             'q_outflow_irrigation' => ['nullable', 'numeric'],
             'q_outflow_intake_pdam' => ['nullable', 'numeric'],
             'q_outflow_spillway' => ['nullable', 'numeric'],
+            'q_outflow_pww' => ['nullable', 'numeric'],
             'q_outflow_total' => ['nullable', 'numeric'],
             'rembesan_1' => ['nullable', 'numeric'],
             'rembesan_2' => ['nullable', 'numeric'],
@@ -438,6 +439,7 @@ class LaporanController extends Controller
             $validated['q_outflow_irrigation'] ?? null,
             $validated['q_outflow_intake_pdam'] ?? null,
             $validated['q_outflow_spillway'] ?? null,
+            $validated['q_outflow_pww'] ?? null,
         ], fn ($v) => $v !== null && $v !== '');
 
         if (! empty($qParts)) {

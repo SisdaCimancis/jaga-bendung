@@ -66,10 +66,11 @@
         color: #be123c;
         white-space: nowrap;
     }
-    .st-normal  { background: #ffffff; color: #0f172a; }
-    .st-waspada { background: #22c55e; color: #052e16; font-weight: 700; }
-    .st-siaga   { background: #facc15; color: #422006; font-weight: 700; }
-    .st-awas    { background: #ef4444; color: #ffffff; font-weight: 700; }
+    /* Disamakan dengan badge status di index.blade.php */
+    .st-normal  { background: #ffffff; color: #334155; font-weight: 700; }
+    .st-waspada { background: #22c55e; color: #ffffff; font-weight: 700; }
+    .st-siaga   { background: #fde047; color: #422006; font-weight: 700; }
+    .st-awas    { background: #dc2626; color: #ffffff; font-weight: 700; }
 
     .pie-section {
         display: grid;
@@ -265,6 +266,8 @@
         }
     }
 
+    $isJatigede = str_contains($namaBendunganLower, 'jatigede');
+
     $hitungStatusDariElevasi = function ($elevasiRaw) use ($activeStatusCfg): string {
         $normalLabel = strtoupper((string) ($activeStatusCfg['normal_label'] ?? 'NORMAL'));
         if ($elevasiRaw === null || $elevasiRaw === '') {
@@ -318,6 +321,7 @@
             'q_outflow_irrigation'    => $row->q_outflow_irrigation,
             'q_outflow_intake_pdam'   => $row->q_outflow_intake_pdam,
             'q_outflow_spillway'      => $row->q_outflow_spillway,
+            'q_outflow_pww'           => $row->q_outflow_pww,
             'q_outflow_total'         => $row->q_outflow_total,
             'rembesan_1'              => $row->rembesan_1,
             'rembesan_2'              => $row->rembesan_2,
@@ -331,16 +335,17 @@
             'periode_tanam'           => $row->periode_tanam,
             'layanan_irigasi_total'   => $row->layanan_irigasi_total,
             'normal_label'            => strtoupper((string) ($activeStatusCfg['normal_label'] ?? 'NORMAL')),
-            'batas_normal'            => $row->batas_normal ?? $activeStatusCfg['normal'],
-            'batas_waspada'           => $row->batas_waspada ?? $activeStatusCfg['waspada'],
-            'batas_siaga'             => $row->batas_siaga ?? $activeStatusCfg['siaga'],
-            'batas_awas'              => $row->batas_awas ?? $activeStatusCfg['awas'],
+            'batas_normal'            => $activeStatusCfg['normal'] ?? null,
+            'batas_waspada'           => $activeStatusCfg['waspada'] ?? null,
+            'batas_siaga'             => $activeStatusCfg['siaga'] ?? null,
+            'batas_awas'              => $activeStatusCfg['awas'] ?? null,
         ];
     })->values();
 @endphp
 
 <div id="cetakPageWrapper"
      data-bendungan-nama="{{ $bendungan->nama }}"
+     data-is-jatigede="{{ $isJatigede ? '1' : '0' }}"
      data-export-items='{{ json_encode($exportItems, JSON_HEX_APOS | JSON_HEX_QUOT) }}'
      class="max-w-7xl mx-auto space-y-6">
 
@@ -423,6 +428,7 @@
     if (!wrap) return;
 
     const bendunganNama = wrap.dataset.bendunganNama || 'BENDUNGAN';
+    const isJatigede = wrap.dataset.isJatigede === '1';
     let items = [];
     try {
         items = JSON.parse(wrap.dataset.exportItems || '[]');
@@ -541,12 +547,21 @@
         '</div>';
     }
 
-    // Warna status sama dengan halaman lain
+    // Warna status sama dengan index.blade.php
     function warnaStatus(st) {
-        if (st === 'AWAS') return 'bg-red-600 text-white';
-        if (st === 'SIAGA') return 'bg-yellow-300 text-yellow-950';
-        if (st === 'WASPADA') return 'bg-green-500 text-white';
+        const upper = String(st || '').toUpperCase();
+        if (upper === 'AWAS') return 'bg-red-600 text-white';
+        if (upper === 'SIAGA') return 'bg-yellow-300 text-yellow-950';
+        if (upper === 'WASPADA') return 'bg-green-500 text-white';
         return 'bg-white text-slate-700 ring-1 ring-slate-300';
+    }
+
+    function kelasBarisStatus(st) {
+        const upper = String(st || '').toUpperCase();
+        if (upper === 'AWAS') return 'st-awas';
+        if (upper === 'SIAGA') return 'st-siaga';
+        if (upper === 'WASPADA') return 'st-waspada';
+        return 'st-normal';
     }
 
     function buildCheckboxList() {
@@ -639,6 +654,20 @@
             { label: 'Tampungan Mati', value: volMati, color: '#0f172a', textColor: '#ffffff' }
         ];
 
+        const outflowRowspan = isJatigede ? 5 : 4;
+        const pwwRowHtml = isJatigede
+            ? '<tr><td>PWW</td><td class="sheet-num">' + fmtNum(it.q_outflow_pww, 4) + ' m³/det</td><td></td><td></td></tr>'
+            : '';
+
+        const adaRembesan2 = items.some(function (row) {
+            const v = Number(row.rembesan_2);
+            return row.rembesan_2 !== null && row.rembesan_2 !== undefined && row.rembesan_2 !== '' && !Number.isNaN(v) && v !== 0;
+        });
+        const rembesanRowspan = adaRembesan2 ? 3 : 2;
+        const rembesan2RowHtml = adaRembesan2
+            ? '<tr><td>Rembesan 2</td><td class="sheet-num">' + fmtNum(it.rembesan_2, 4) + '</td><td></td><td></td></tr>'
+            : '';
+
         return '<section class="report-page">' +
             '<div class="sheet-card">' +
                 '<div class="sheet-title">' + esc(bendunganNama.toUpperCase()) + '</div>' +
@@ -666,12 +695,13 @@
                         '<tr><td>Luas Genangan MAN</td><td></td><td class="sheet-num">' + fmtNum(it.luas_genangan_man, 4) + ' km²</td><td></td><td></td></tr>' +
                         '<tr><td>Luas Genangan Terkini</td><td></td><td class="sheet-num">' + fmtNum(it.luas_genangan, 4) + ' km²</td><td></td><td class="sheet-pct">' + fmtPct(pctKosong) + '</td></tr>' +
                         '<tr><td>Q-Inflow</td><td></td><td class="sheet-num">' + fmtNum(it.q_inflow, 4) + ' m³/det</td><td></td><td></td></tr>' +
-                        '<tr><td rowspan="4" style="vertical-align:top;font-weight:700">Q-Outflow</td><td>Irrigation Outlet</td><td class="sheet-num">' + fmtNum(it.q_outflow_irrigation, 4) + ' m³/det</td><td></td><td></td></tr>' +
+                        '<tr><td rowspan="' + outflowRowspan + '" style="vertical-align:top;font-weight:700">Q-Outflow</td><td>Irrigation Outlet</td><td class="sheet-num">' + fmtNum(it.q_outflow_irrigation, 4) + ' m³/det</td><td></td><td></td></tr>' +
                         '<tr><td>Intake PDAM</td><td class="sheet-num">' + fmtNum(it.q_outflow_intake_pdam, 4) + ' m³/det</td><td></td><td></td></tr>' +
                         '<tr><td>Spillway</td><td class="sheet-num">' + fmtNum(it.q_outflow_spillway, 4) + ' m³/det</td><td></td><td></td></tr>' +
+                        pwwRowHtml +
                         '<tr><td style="text-align:right;font-weight:700">Jumlah</td><td class="sheet-num" style="font-weight:700">' + fmtNum(it.q_outflow_total, 4) + ' m³/det</td><td></td><td></td></tr>' +
-                        '<tr><td rowspan="3" style="vertical-align:top;font-weight:700">Rembesan</td><td>Rembesan 1</td><td class="sheet-num">' + fmtNum(it.rembesan_1, 4) + '</td><td></td><td></td></tr>' +
-                        '<tr><td>Rembesan 2</td><td class="sheet-num">' + fmtNum(it.rembesan_2, 4) + '</td><td></td><td></td></tr>' +
+                        '<tr><td rowspan="' + rembesanRowspan + '" style="vertical-align:top;font-weight:700">Rembesan</td><td>Rembesan 1</td><td class="sheet-num">' + fmtNum(it.rembesan_1, 4) + '</td><td></td><td></td></tr>' +
+                        rembesan2RowHtml +
                         '<tr><td style="text-align:right;font-weight:700">Jumlah</td><td class="sheet-num" style="font-weight:700">' + fmtNum(it.rembesan_total, 4) + '</td><td></td><td></td></tr>' +
                         '<tr><td>Curah Hujan</td><td></td><td class="sheet-num">' + fmtNum(it.curah_hujan, 2) + ' mm</td><td></td><td></td></tr>' +
                         '<tr><td>Waktu Hujan</td><td></td><td>' + fmtText(it.waktu_hujan) + '</td><td></td><td></td></tr>' +
@@ -684,7 +714,7 @@
                         '<tr><td>Periode Tanam</td><td colspan="3">' + fmtText(it.periode_tanam) + '</td><td></td></tr>' +
                         '<tr class="sheet-subhead"><td colspan="5">STATUS ELEVASI MUKA AIR WADUK</td></tr>' +
                         '<tr><td style="font-weight:700">SIGN</td><td style="font-weight:700;text-align:center">STATUS</td><td style="font-weight:700;text-align:center">ELEVASI MUKA AIR</td><td style="font-weight:700;text-align:center">KEAMANAN</td><td></td></tr>' +
-                        '<tr class="st-normal"><td>White Alert</td><td style="text-align:center">' + esc(it.normal_label) + '</td><td class="sheet-num">' + fmtNum(it.batas_normal, 3) + ' Mdpl</td><td rowspan="4" style="text-align:center;vertical-align:middle;font-weight:800">' + esc(it.status) + '</td><td></td></tr>' +
+                        '<tr class="st-normal"><td>White Alert</td><td style="text-align:center">' + esc(it.normal_label) + '</td><td class="sheet-num">' + fmtNum(it.batas_normal, 3) + ' Mdpl</td><td rowspan="4" class="' + kelasBarisStatus(it.status) + '" style="text-align:center;vertical-align:middle;font-weight:800">' + esc(it.status) + '</td><td></td></tr>' +
                         '<tr class="st-waspada"><td>Green Alert</td><td style="text-align:center">WASPADA</td><td class="sheet-num">' + fmtNum(it.batas_waspada, 3) + ' Mdpl</td><td></td></tr>' +
                         '<tr class="st-siaga"><td>Yellow Alert</td><td style="text-align:center">SIAGA</td><td class="sheet-num">' + fmtNum(it.batas_siaga, 3) + ' Mdpl</td><td></td></tr>' +
                         '<tr class="st-awas"><td>Red Alert</td><td style="text-align:center">AWAS</td><td class="sheet-num">' + fmtNum(it.batas_awas, 3) + ' Mdpl</td><td></td></tr>' +

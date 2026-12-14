@@ -15,6 +15,9 @@
         return $str;
     };
 
+    $namaBendunganLower = mb_strtolower((string) ($bendungan->nama ?? ''));
+    $isJatigede = str_contains($namaBendunganLower, 'jatigede');
+
     // [field, label, tipe, desimal, tebal?]
     // tipe: 'num' = angka (rata kanan), 'text' = teks (rata kiri)
     $kolom = [
@@ -38,6 +41,11 @@
         ['q_outflow_irrigation',    'Q-Outflow Irigasi (m³/det)',      'num', 4, false],
         ['q_outflow_intake_pdam',   'Q-Outflow Intake PDAM (m³/det)',  'num', 4, false],
         ['q_outflow_spillway',      'Q-Outflow Spillway (m³/det)',     'num', 4, false],
+    ];
+    if ($isJatigede) {
+        $kolom[] = ['q_outflow_pww', 'Q-Outflow PWW (m³/det)', 'num', 4, false];
+    }
+    $kolom = array_merge($kolom, [
         ['q_outflow_total',         'Q-Outflow Jumlah (m³/det)',       'num', 4, true],
         ['rembesan_1',              'Rembesan 1',                      'num', 4, false],
         ['rembesan_total',          'Rembesan Jumlah',                 'num', 4, false],
@@ -50,7 +58,7 @@
         // Bagian 4: Irigasi
         ['periode_tanam',           'Periode Tanam',                   'text', 0, false],
         ['layanan_irigasi_total',   'Layanan Irigasi Total (Ha)',      'num', 2, false],
-    ];
+    ]);
 
     $adaRembesan2 = collect($laporans)->contains(function ($row) {
         $val = is_array($row) ? ($row['rembesan_2'] ?? null) : ($row->rembesan_2 ?? null);
@@ -78,7 +86,6 @@
         'awas'         => 713.570,
     ];
     $activeStatusCfg = $defaultStatus;
-    $namaBendunganLower = mb_strtolower((string) ($bendungan->nama ?? ''));
     if ($namaBendunganLower !== '' && !empty($cfgStatus['profiles']) && is_array($cfgStatus['profiles'])) {
         foreach ($cfgStatus['profiles'] as $prof) {
             foreach ($prof['match'] ?? [] as $kw) {

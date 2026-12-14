@@ -43,7 +43,7 @@ class DatabaseSeeder extends Seeder
             ['username' => 'superadmin'],
             [
                 'name' => 'Super Admin BDN',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('password'),
                 'role' => 'superadmin',
                 'unit_b' => null,
             ]
@@ -53,7 +53,7 @@ class DatabaseSeeder extends Seeder
             ['username' => 'admin_darma'],
             [
                 'name' => 'Admin Bendungan Darma',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('password'),
                 'role' => 'admin',
                 'unit_b' => $darma->id,
             ]
@@ -63,7 +63,7 @@ class DatabaseSeeder extends Seeder
             ['username' => 'admin_kuningan'],
             [
                 'name' => 'Admin Bendungan Kuningan',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('password'),
                 'role' => 'admin',
                 'unit_b' => $kuningan->id,
             ]
@@ -73,7 +73,7 @@ class DatabaseSeeder extends Seeder
             ['username' => 'admin_sedong'],
             [
                 'name' => 'Admin Situ Sedong',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('password'),
                 'role' => 'admin',
                 'unit_b' => $sedong->id,
             ]
@@ -105,10 +105,6 @@ class DatabaseSeeder extends Seeder
                 'jam_pengamatan_ch' => '07:19:00',
                 'layanan_irigasi_total' => 19684.00,
                 'periode_tanam' => 'MT.I (November-Februari)',
-                'batas_normal' => 712.500,
-                'batas_waspada' => 712.650,
-                'batas_siaga' => 712.800,
-                'batas_awas' => 713.570,
                 'status_keamanan' => 'NORMAL',
             ]
         );
