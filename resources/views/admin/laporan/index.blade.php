@@ -19,46 +19,52 @@
     // tipe: 'num' = angka (rata kanan), 'text' = teks (rata kiri)
     $kolom = [
         // Bagian 2: Elevasi, Volume & Tampungan
-        ['elevasi_man',             'Elevasi MAN (mdpl)',            'num', 3, false],
-        ['elevasi_maw',             'Elevasi MAW (mdpl)',            'num', 3, false],
-        ['elevasi_ma_terkini',      'Elevasi MA Terkini (mdpl)',     'num', 3, true],
-        ['volume_normal',           'Vol. Normal (m³)',              'num', 3, false],
-        ['volume_tampungan_total',  'Vol. Tampungan Total (m³)',     'num', 3, false],
-        ['volume_terkini',          'Vol. Terkini (m³)',             'num', 3, true],
-        ['volume_efektif',          'Vol. Efektif (m³)',             'num', 3, false],
-        ['volume_efektif_saat_ini', 'Vol. Efektif Saat Ini (m³)',    'num', 3, false],
-        ['tampungan_mati',          'Tamp. Mati (m³)',               'num', 3, false],
-        ['elevasi_tampungan_mati',  'Elev. Tamp. Mati (mdpl)',       'num', 3, false],
-        ['tampungan_kosong',        'Tamp. Kosong (m³)',             'num', 3, false],
-        ['tampungan_lebih',         'Tamp. Lebih (m³)',              'num', 3, false],
-        ['luas_genangan_man',       'Luas Genangan MAN (km²)',       'num', 4, false],
-        ['luas_genangan',           'Luas Genangan Terkini (km²)',   'num', 4, false],
+        ['elevasi_man',             'Elevasi MAN (mdpl)',              'num', 3, false],
+        ['elevasi_maw',             'Elevasi MAW (mdpl)',              'num', 3, false],
+        ['elevasi_ma_terkini',      'Elevasi MA Terkini (mdpl)',       'num', 3, true],
+        ['volume_normal',           'Vol. Normal (m³)',                'num', 3, false],
+        ['volume_tampungan_total',  'Vol. Tampungan Total (m³)',       'num', 3, false],
+        ['volume_terkini',          'Vol. Terkini (m³)',               'num', 3, true],
+        ['volume_efektif',          'Vol. Efektif (m³)',               'num', 3, false],
+        ['volume_efektif_saat_ini', 'Vol. Efektif Saat Ini (m³)',      'num', 3, false],
+        ['tampungan_mati',          'Tamp. Mati (m³)',                 'num', 3, false],
+        ['elevasi_tampungan_mati',  'Elev. Tamp. Mati (mdpl)',         'num', 3, false],
+        ['tampungan_kosong',        'Tamp. Kosong (m³)',               'num', 3, false],
+        ['tampungan_lebih',         'Tamp. Lebih (m³)',                'num', 3, false],
+        ['luas_genangan_man',       'Luas Genangan MAN (km²)',         'num', 4, false],
+        ['luas_genangan',           'Luas Genangan Terkini (km²)',     'num', 4, false],
         // Bagian 3: Debit, Rembesan & Cuaca
-        ['q_inflow',                'Q-Inflow (m³/det)',             'num', 4, false],
-        ['q_outflow_irrigation',    'Q-Outflow Irigasi (m³/det)',    'num', 4, false],
-        ['q_outflow_intake_pdam',   'Q-Outflow Intake PDAM (m³/det)','num', 4, false],
-        ['q_outflow_spillway',      'Q-Outflow Spillway (m³/det)',   'num', 4, false],
-        ['q_outflow_total',         'Q-Outflow Jumlah (m³/det)',     'num', 4, true],
-        ['rembesan_1',              'Rembesan 1',                    'num', 4, false],
-        ['rembesan_2',              'Rembesan 2',                    'num', 4, false],
-        ['rembesan_total',          'Rembesan Jumlah',               'num', 4, false],
-        ['curah_hujan',             'Curah Hujan (mm)',              'num', 2, false],
-        ['waktu_hujan',             'Waktu Hujan',                   'text', 0, false],
-        ['jam_pengamatan_ch',       'Jam Pengamatan CH',             'text', 0, false],
-        ['cuaca',                   'Cuaca',                         'text', 0, false],
-        ['kecepatan_angin',         'Kec. Angin (km/jam)',           'num', 2, false],
-        ['suhu',                    'Suhu (°C)',                     'num', 1, false],
-        // Bagian 4: Irigasi & Batas Status
-        ['periode_tanam',           'Periode Tanam',                 'text', 0, false],
-        ['layanan_irigasi_total',   'Layanan Irigasi Total (Ha)',    'num', 2, false],
-        ['batas_normal',            'Batas Normal (mdpl)',           'num', 3, false],
-        ['batas_waspada',           'Batas Waspada (mdpl)',          'num', 3, false],
-        ['batas_siaga',             'Batas Siaga (mdpl)',            'num', 3, false],
-        ['batas_awas',              'Batas Awas (mdpl)',             'num', 3, false],
+        ['q_inflow',                'Q-Inflow (m³/det)',               'num', 4, false],
+        ['q_outflow_irrigation',    'Q-Outflow Irigasi (m³/det)',      'num', 4, false],
+        ['q_outflow_intake_pdam',   'Q-Outflow Intake PDAM (m³/det)',  'num', 4, false],
+        ['q_outflow_spillway',      'Q-Outflow Spillway (m³/det)',     'num', 4, false],
+        ['q_outflow_total',         'Q-Outflow Jumlah (m³/det)',       'num', 4, true],
+        ['rembesan_1',              'Rembesan 1',                      'num', 4, false],
+        ['rembesan_total',          'Rembesan Jumlah',                 'num', 4, false],
+        ['curah_hujan',             'Curah Hujan (mm)',                'num', 2, false],
+        ['waktu_hujan',             'Waktu Hujan',                     'text', 0, false],
+        ['jam_pengamatan_ch',       'Jam Pengamatan CH',               'text', 0, false],
+        ['cuaca',                   'Cuaca',                           'text', 0, false],
+        ['kecepatan_angin',         'Kec. Angin (km/jam)',             'num', 2, false],
+        ['suhu',                    'Suhu (°C)',                       'num', 1, false],
+        // Bagian 4: Irigasi
+        ['periode_tanam',           'Periode Tanam',                   'text', 0, false],
+        ['layanan_irigasi_total',   'Layanan Irigasi Total (Ha)',      'num', 2, false],
     ];
+
+    $adaRembesan2 = collect($laporans)->contains(function ($row) {
+        $val = is_array($row) ? ($row['rembesan_2'] ?? null) : ($row->rembesan_2 ?? null);
+        return $val !== null && $val !== '' && (float) $val != 0.0;
+    });
+    if ($adaRembesan2) {
+        $idxRembesan1 = array_search('rembesan_1', array_column($kolom, 0), true);
+        array_splice($kolom, $idxRembesan1 + 1, 0, [
+            ['rembesan_2', 'Rembesan 2', 'num', 4, false],
+        ]);
+    }
     $totalKolom = count($kolom) + 4; // + tanggal, jam, status, aksi
 
-    $status    = (string) request('status');
+    $status    = strtoupper((string) request('status'));
     $dari      = (string) request('dari');
     $sampai    = (string) request('sampai');
     $adaFilter = $status !== '' || $dari !== '' || $sampai !== '';
@@ -75,32 +81,34 @@
     $namaBendunganLower = mb_strtolower((string) ($bendungan->nama ?? ''));
     if ($namaBendunganLower !== '' && !empty($cfgStatus['profiles']) && is_array($cfgStatus['profiles'])) {
         foreach ($cfgStatus['profiles'] as $prof) {
-            foreach ($prof['match'] ?? [] as$kw) {
-                $kw = mb_strtolower(trim((string)$kw));
-                if ($kw !== '' && str_contains($namaBendunganLower, $kw)) {$activeStatusCfg = array_merge($defaultStatus,$prof);
+            foreach ($prof['match'] ?? [] as $kw) {
+                $kw = mb_strtolower(trim((string) $kw));
+                if ($kw !== '' && str_contains($namaBendunganLower, $kw)) {
+                    $activeStatusCfg = array_merge($defaultStatus, $prof);
                     break 2;
                 }
             }
         }
     }
 
-    $hitungStatusDariElevasi = function ($elevasiRaw) use ($activeStatusCfg): string {
-        $normalLabel = strtoupper((string) ($activeStatusCfg['normal_label'] ?? 'NORMAL'));
-        if ($elevasiRaw === null ||$elevasiRaw === '') {
+    $normalLabel = strtoupper((string) ($activeStatusCfg['normal_label'] ?? 'NORMAL'));
+    $waspadaBat  = (float) ($activeStatusCfg['waspada'] ?? 712.650);
+    $siagaBat    = (float) ($activeStatusCfg['siaga'] ?? 712.800);
+    $awasBat     = (float) ($activeStatusCfg['awas'] ?? 713.570);
+
+    $hitungStatusDariElevasi = function ($elevasiRaw) use ($normalLabel, $waspadaBat, $siagaBat, $awasBat): string {
+        if ($elevasiRaw === null || $elevasiRaw === '' || !is_numeric($elevasiRaw)) {
             return $normalLabel;
         }
-        $elevasi = (float)$elevasiRaw;
-        $awas    = (float) ($activeStatusCfg['awas'] ?? 713.570);
-        $siaga   = (float) ($activeStatusCfg['siaga'] ?? 712.800);
-        $waspada = (float) ($activeStatusCfg['waspada'] ?? 712.650);
+        $elevasi = (float) $elevasiRaw;
 
-        if ($elevasi >=$awas) {
+        if ($elevasi >= $awasBat) {
             return 'AWAS';
         }
-        if ($elevasi >=$siaga) {
+        if ($elevasi >= $siagaBat) {
             return 'SIAGA';
         }
-        if ($elevasi >=$waspada) {
+        if ($elevasi >= $waspadaBat) {
             return 'WASPADA';
         }
         return $normalLabel;
@@ -142,7 +150,7 @@
             Status
             <select name="status" class="mt-1 w-full h-10 px-3 rounded-xl border border-slate-200 bg-sky-50/50 text-sm text-[#0f2f4a] focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-200">
                 <option value="">Semua status</option>
-                <option value="NORMAL" @selected($status === 'NORMAL')>{{ strtoupper($activeStatusCfg['normal_label'] ?? 'NORMAL') }}</option>
+                <option value="NORMAL" @selected($status === 'NORMAL' || ($normalLabel !== 'NORMAL' && $status === $normalLabel))>{{ $normalLabel }}</option>
                 <option value="WASPADA" @selected($status === 'WASPADA')>WASPADA</option>
                 <option value="SIAGA" @selected($status === 'SIAGA')>SIAGA</option>
                 <option value="AWAS" @selected($status === 'AWAS')>AWAS</option>
@@ -173,7 +181,7 @@
         <div class="px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-sky-100">
             <h2 class="text-base font-extrabold text-[#0f2f4a]">Rekapitulasi Data Hidrologi &amp; Tampungan</h2>
             <div class="flex flex-wrap items-center gap-2" aria-label="Lompat ke kelompok kolom">
-                @foreach(['elevasi_man' => 'Elevasi & Volume', 'q_inflow' => 'Debit & Cuaca', 'periode_tanam' => 'Irigasi & Batas'] as $awal => $nama)
+                @foreach(['elevasi_man' => 'Elevasi & Volume', 'q_inflow' => 'Debit & Cuaca', 'periode_tanam' => 'Irigasi'] as $awal => $nama)
                     <button type="button" data-lompat="{{ $awal }}"
                             class="px-3 py-1.5 rounded-full text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 cursor-pointer">
                         {{ $nama }}
@@ -189,7 +197,7 @@
                         <th class="sticky top-0 left-0 z-30 bg-sky-50 border-b border-sky-200 py-3 px-3.5 font-bold whitespace-nowrap">Tanggal</th>
                         <th class="sticky top-0 z-20 bg-sky-50 border-b border-sky-200 py-3 px-3.5 font-bold whitespace-nowrap">Jam</th>
                         <th class="sticky top-0 z-20 bg-sky-50 border-b border-sky-200 py-3 px-3.5 font-bold whitespace-nowrap text-center">Status</th>
-                        @foreach($kolom as [$field, $label,$tipe])
+                        @foreach($kolom as [$field, $label, $tipe])
                             <th data-kolom="{{ $field }}" class="sticky top-0 z-20 bg-sky-50 border-b border-sky-200 py-3 px-3.5 font-bold whitespace-nowrap {{ $tipe === 'num' ? 'text-right' : 'text-left' }}">{{ $label }}</th>
                         @endforeach
                         <th class="sticky top-0 z-20 bg-sky-50 border-b border-sky-200 py-3 px-3.5 font-bold whitespace-nowrap text-center">Aksi</th>
@@ -220,10 +228,10 @@
                                 </span>
                             </td>
 
-                            @foreach($kolom as [$field, $label,$tipe, $dec,$tebal])
+                            @foreach($kolom as [$field, $label, $tipe, $dec, $tebal])
                                 @if($tipe === 'num')
                                     <td class="py-3 px-3.5 tabular-nums text-right whitespace-nowrap {{ $tebal ? 'font-bold text-[#0f2f4a] bg-sky-50/60' : '' }}">
-                                        {{ $fmtFloat($item->{$field},$dec) }}
+                                        {{ $fmtFloat($item->{$field}, $dec) }}
                                     </td>
                                 @else
                                     <td class="py-3 px-3.5 whitespace-nowrap">
@@ -283,8 +291,8 @@
                        class="px-3 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold transition">&laquo;</a>
                 @endif
 
-                @foreach($laporans->getUrlRange(1,$laporans->lastPage()) as $page =>$url)
-                    @if($page ==$laporans->currentPage())
+                @foreach($laporans->getUrlRange(1, $laporans->lastPage()) as $page => $url)
+                    @if($page == $laporans->currentPage())
                         <span class="px-3 py-1.5 rounded-lg bg-[#0a74c9] text-white font-extrabold">{{ $page }}</span>
                     @else
                         <a href="{{ $url }}"
@@ -358,7 +366,7 @@
                     <div>
                         <span class="text-[11px] font-bold text-sky-700">Perbarui Data</span>
                         <h2 class="text-base sm:text-lg font-bold text-[#0f2f4a]">
-                            Edit Laporan {{ $item->tanggal_laporan->format('d/m/Y') }} {{ substr($item->jam_laporan, 0, 5) }} — {{$bendungan->nama }}
+                            Edit Laporan {{ $item->tanggal_laporan->format('d/m/Y') }} {{ substr($item->jam_laporan, 0, 5) }} — {{ $bendungan->nama }}
                         </h2>
                     </div>
                     <button type="button" onclick="closeModal('modalEditLaporan{{ $item->id }}')"

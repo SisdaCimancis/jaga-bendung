@@ -114,112 +114,109 @@ class LaporanController extends Controller
      * Pos ditentukan dari bendungan milik akun admin yang login.
      * Yang diisi otomatis: curah hujan, jam pengamatan, dan suhu.
      */
-public function curahHujanOtomatis(): JsonResponse
-{
-    $bendungan = $this->getAuthorizedBendungan();
-    $deviceId = $this->resolveDeviceId($bendungan);
+    public function curahHujanOtomatis(): JsonResponse
+    {
+        $bendungan = $this->getAuthorizedBendungan();
+        $deviceId = $this->resolveDeviceId($bendungan);
 
-    if (! $deviceId) {
-        return response()->json([
-            'ok' => false,
-            'message' => 'Pos curah hujan belum dipetakan untuk bendungan ini. Isi manual.',
-        ]);
-    }
-
-    $cacheKey = 'pos_ch:' . $deviceId;
-    $payload = Cache::get($cacheKey);
-
-    if ($payload === null) {
-        try {
-            $res = Http::timeout(8)
-                ->acceptJson()
-                ->get(rtrim((string) config('pos_curah_hujan.base_url'), '/') . '/' . $deviceId);
-
-            if ($res->successful() && is_array($res->json())) {
-                $payload = $res->json();
-                Cache::put($cacheKey, $payload, now()->addSeconds(60));
-            }
-        } catch (\Throwable $e) {
-            report($e);
+        if (! $deviceId) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Pos curah hujan belum dipetakan untuk bendungan ini. Isi manual.',
+            ]);
         }
-    }
 
-    if (! is_array($payload)) {
-        return response()->json([
-            'ok' => false,
-            'message' => 'Data pos curah hujan belum dapat diambil dari API. Isi manual.',
-        ]);
-    }
+        $cacheKey = 'pos_ch:' . $deviceId;
+        $payload = Cache::get($cacheKey);
 
-    $fmt = fn ($v, int $dec) => is_numeric($v)
-        ? str_replace('.', ',', (string) round((float) $v, $dec))
-        : null;
+        if ($payload === null) {
+            try {
+                $res = Http::timeout(8)
+                    ->acceptJson()
+                    ->get(rtrim((string) config('pos_curah_hujan.base_url'), '/') . '/' . $deviceId);
 
-    // ---- Format A: daftar pembacaan (mis. Jatigede): {"response":[...]} ----
-    if (isset($payload['response']) && is_array($payload['response'])) {
-        $rows = array_values(array_filter(
-            $payload['response'],
-            fn ($r) => is_array($r) && ! empty($r['reading_at'])
-        ));
+                if ($res->successful() && is_array($res->json())) {
+                    $payload = $res->json();
+                    Cache::put($cacheKey, $payload, now()->addSeconds(60));
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
-        if (empty($rows)) {
+        if (! is_array($payload)) {
             return response()->json([
                 'ok' => false,
                 'message' => 'Data pos curah hujan belum dapat diambil dari API. Isi manual.',
             ]);
         }
 
-        // urutkan dari terbaru
-        usort($rows, fn ($a, $b) => strcmp((string) $b['reading_at'], (string) $a['reading_at']));
+        $fmt = fn ($v, int $dec) => is_numeric($v)
+            ? str_replace('.', ',', (string) round((float) $v, $dec))
+            : null;
 
-        $latest = $rows[0];
-        $at = Carbon::parse($latest['reading_at'], 'Asia/Jakarta');
-        $tanggal = $at->toDateString();
+        // ---- Format A: daftar pembacaan (mis. Jatigede): {"response":[...]} ----
+        if (isset($payload['response']) && is_array($payload['response'])) {
+            $rows = array_values(array_filter(
+                $payload['response'],
+                fn ($r) => is_array($r) && ! empty($r['reading_at'])
+            ));
 
-        // Jumlahkan curah hujan seluruh pembacaan pada tanggal terbaru
-        $total = 0.0;
-        foreach ($rows as $r) {
-            if (Carbon::parse($r['reading_at'], 'Asia/Jakarta')->toDateString() === $tanggal) {
-                $total += is_numeric($r['rainfall'] ?? null) ? (float) $r['rainfall'] : 0.0;
+            if (empty($rows)) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Data pos curah hujan belum dapat diambil dari API. Isi manual.',
+                ]);
             }
+
+            usort($rows, fn ($a, $b) => strcmp((string) $b['reading_at'], (string) $a['reading_at']));
+
+            $latest = $rows[0];
+            $at = Carbon::parse($latest['reading_at'], 'Asia/Jakarta');
+            $tanggal = $at->toDateString();
+
+            $total = 0.0;
+            foreach ($rows as $r) {
+                if (Carbon::parse($r['reading_at'], 'Asia/Jakarta')->toDateString() === $tanggal) {
+                    $total += is_numeric($r['rainfall'] ?? null) ? (float) $r['rainfall'] : 0.0;
+                }
+            }
+
+            return response()->json([
+                'ok' => true,
+                'station' => $latest['station'] ?? 'Pos Curah Hujan',
+                'tanggal' => $tanggal,
+                'jam' => $at->format('H:i'),
+                'curah_hujan' => $fmt($total, 2),
+                'suhu' => $fmt($latest['temperature'] ?? $latest['devicetemperature'] ?? null, 1),
+            ]);
         }
+
+        // ---- Format B: objek tunggal (Sedong, Darma, dll.) ----
+        $reading = $payload;
+
+        if (empty($reading['reading_at'])) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Data pos curah hujan belum dapat diambil dari API. Isi manual.',
+            ]);
+        }
+
+        $keyUtama = ctype_digit($deviceId) ? 'devicetemperature' : 'temperature';
+        $keyCadangan = $keyUtama === 'devicetemperature' ? 'temperature' : 'devicetemperature';
+        $suhuRaw = $reading[$keyUtama] ?? $reading[$keyCadangan] ?? null;
+
+        $at = Carbon::parse($reading['reading_at'], 'Asia/Jakarta');
 
         return response()->json([
             'ok' => true,
-            'station' => $latest['station'] ?? 'Pos Curah Hujan',
-            'tanggal' => $tanggal,
+            'station' => $reading['station'] ?? 'Pos Curah Hujan',
+            'tanggal' => $at->toDateString(),
             'jam' => $at->format('H:i'),
-            'curah_hujan' => $fmt($total, 2),
-            'suhu' => $fmt($latest['temperature'] ?? $latest['devicetemperature'] ?? null, 1), // Jatigede: null
+            'curah_hujan' => $fmt($reading['rainfall'] ?? null, 2),
+            'suhu' => $fmt($suhuRaw, 1),
         ]);
     }
-
-    // ---- Format B: objek tunggal (Sedong, Darma, dll.) ----
-    $reading = $payload;
-
-    if (empty($reading['reading_at'])) {
-        return response()->json([
-            'ok' => false,
-            'message' => 'Data pos curah hujan belum dapat diambil dari API. Isi manual.',
-        ]);
-    }
-
-    // ID angka saja => devicetemperature, ID huruf+angka => temperature
-    $keyUtama = ctype_digit($deviceId) ? 'devicetemperature' : 'temperature';
-    $keyCadangan = $keyUtama === 'devicetemperature' ? 'temperature' : 'devicetemperature';
-    $suhuRaw = $reading[$keyUtama] ?? $reading[$keyCadangan] ?? null;
-
-    $at = Carbon::parse($reading['reading_at'], 'Asia/Jakarta');
-
-    return response()->json([
-        'ok' => true,
-        'station' => $reading['station'] ?? 'Pos Curah Hujan',
-        'tanggal' => $at->toDateString(),
-        'jam' => $at->format('H:i'),
-        'curah_hujan' => $fmt($reading['rainfall'] ?? null, 2),
-        'suhu' => $fmt($suhuRaw, 1),
-    ]);
-}
 
     private function resolveDeviceId(Bendungan $bendungan): ?string
     {
@@ -264,9 +261,6 @@ public function curahHujanOtomatis(): JsonResponse
         return $bendungan;
     }
 
-    /**
-     * Status dihitung dari elevasi, sama persis dengan yang tampil di tabel.
-     */
     private function idLaporanBerstatus(Bendungan $bendungan, string $status): array
     {
         return Monev::where('bendungan_id', $bendungan->id)
@@ -274,7 +268,6 @@ public function curahHujanOtomatis(): JsonResponse
             ->filter(function (Monev $item) use ($bendungan, $status) {
                 $hasil = $this->resolveStatusKeamanan($bendungan, $item->elevasi_ma_terkini);
 
-                // Label normal bisa berbeda per bendungan (mis. AMAN)
                 return $status === 'NORMAL'
                     ? ! in_array($hasil, ['WASPADA', 'SIAGA', 'AWAS'], true)
                     : $hasil === $status;
@@ -335,7 +328,6 @@ public function curahHujanOtomatis(): JsonResponse
 
     /**
      * Input form: koma = desimal, titik = pemisah ribuan (dibuang).
-     * "712,6" -> "712.6" | "21.212" -> "21212" | "21212" -> "21212"
      */
     private function normalizeDecimal(mixed $value): mixed
     {
@@ -374,11 +366,23 @@ public function curahHujanOtomatis(): JsonResponse
             }
         }
 
+        $extraRembesanRaw = $request->input('rembesan_tambahan', []);
+        $extraRembesanNorm = [];
+        if (is_array($extraRembesanRaw)) {
+            foreach ($extraRembesanRaw as $itemVal) {
+                $normVal = $this->normalizeDecimal($itemVal);
+                if ($normVal !== null && $normVal !== '') {
+                    $extraRembesanNorm[] = (float) $normVal;
+                }
+            }
+            $normalized['rembesan_tambahan'] = $extraRembesanNorm;
+        }
+
         if (! empty($normalized)) {
             $request->merge($normalized);
         }
 
-        return $request->validate([
+        $validated = $request->validate([
             'tanggal_laporan' => ['required', 'date'],
             'jam_laporan' => ['required', 'string', 'max:10'],
             'elevasi_man' => ['nullable', 'numeric'],
@@ -402,6 +406,8 @@ public function curahHujanOtomatis(): JsonResponse
             'q_outflow_total' => ['nullable', 'numeric'],
             'rembesan_1' => ['nullable', 'numeric'],
             'rembesan_2' => ['nullable', 'numeric'],
+            'rembesan_tambahan' => ['nullable', 'array'],
+            'rembesan_tambahan.*' => ['nullable', 'numeric'],
             'rembesan_total' => ['nullable', 'numeric'],
             'cuaca' => ['nullable', 'string', 'max:100'],
             'kecepatan_angin' => ['nullable', 'numeric'],
@@ -416,5 +422,50 @@ public function curahHujanOtomatis(): JsonResponse
             'batas_siaga' => ['nullable', 'numeric'],
             'batas_awas' => ['nullable', 'numeric'],
         ]);
+
+        // Rumus Sisa Volume Tampungan: Volume Normal - Volume Terkini
+        if (
+            (! isset($validated['tampungan_kosong']) || $validated['tampungan_kosong'] === null)
+            && isset($validated['volume_normal'], $validated['volume_terkini'])
+            && $validated['volume_normal'] !== null
+            && $validated['volume_terkini'] !== null
+        ) {
+            $validated['tampungan_kosong'] = round((float) $validated['volume_normal'] - (float) $validated['volume_terkini'], 3);
+        }
+
+        // Rumus Q-Outflow Jumlah: jumlah seluruh komponen Q-Outflow
+        $qParts = array_filter([
+            $validated['q_outflow_irrigation'] ?? null,
+            $validated['q_outflow_intake_pdam'] ?? null,
+            $validated['q_outflow_spillway'] ?? null,
+        ], fn ($v) => $v !== null && $v !== '');
+
+        if (! empty($qParts)) {
+            $validated['q_outflow_total'] = round(array_sum(array_map('floatval', $qParts)), 4);
+        }
+
+        // Rumus Rembesan Jumlah: jumlah Rembesan 1, Rembesan 2, dan rembesan tambahan
+        $rParts = array_filter([
+            $validated['rembesan_1'] ?? null,
+            $validated['rembesan_2'] ?? null,
+        ], fn ($v) => $v !== null && $v !== '');
+
+        foreach ($extraRembesanNorm as $exVal) {
+            $rParts[] = $exVal;
+        }
+
+        if (! empty($rParts)) {
+            $validated['rembesan_total'] = round(array_sum(array_map('floatval', $rParts)), 4);
+        }
+
+        if (! empty($extraRembesanNorm)) {
+            $validated['detail_irigasi'] = [
+                'rembesan_tambahan' => $extraRembesanNorm,
+            ];
+        }
+
+        unset($validated['rembesan_tambahan']);
+
+        return $validated;
     }
 }
